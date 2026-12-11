@@ -6,7 +6,7 @@
 
 ## Accounts, private groups and insights (Supabase)
 
-With this set up, Dabar asks for a **name and email** before anyone can use it. People sign in with a **6-digit code** emailed to them (no password). Their journal, notes, highlights and reading tracker sync to their account, so they can use any phone or computer. Discipleship / Small Groups become real and private, and you get an **Insights** page with user counts.
+With this set up, anyone can **read and study for free without an account**. **Journal, Community and Prayer** ask for a free account with **name and email**: people sign in with a **6-digit code** emailed to them (no password). Anything they did before signing up moves into their account. Their journal, notes, highlights and reading tracker then sync to any phone or computer, Discipleship / Small Groups become real and private, and you get an **Insights** page with sign-ups and visits (visitors without an account are counted by an anonymous device number, never by name or email).
 
 **Who can see what** (enforced by the database itself, through Row Level Security in `supabase/schema.sql`):
 
@@ -20,7 +20,7 @@ With this set up, Dabar asks for a **name and email** before anyone can use it. 
 ### Setup (about 20 minutes)
 
 1. **Create a Supabase project** at [supabase.com](https://supabase.com) (the free plan is fine). Choose the region closest to your users.
-2. **Create the tables:** in Supabase, open **SQL Editor → New query**, paste the whole of `supabase/schema.sql`, and click **Run**.
+2. **Create the tables:** in Supabase, open **SQL Editor → New query**, paste the whole of `supabase/schema.sql`, and click **Run**. Run it again whenever this file is updated: it is safe to re-run and keeps your data.
 3. **Send a code instead of a link:** open **Authentication → Emails → Templates** and edit **both** of these, so new and returning users get a code:
    - **Magic link or OTP**: subject `Your Dabar sign-in code`, body `<h2>Your Dabar code</h2><p>Enter this code in Dabar: <strong>{{ .Token }}</strong></p><p>It expires in 1 hour. If you didn't ask for it, you can ignore this email.</p>`
    - **Confirm sign up**: the same subject and body.

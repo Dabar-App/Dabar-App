@@ -53,7 +53,7 @@ export async function GET(req: Request) {
     const opensSince = async (since: number) => {
       const { data, error } = await db
         .from("app_opens")
-        .select("user_id,opened_at,mode")
+        .select("user_id,device,opened_at,mode")
         .gte("opened_at", iso(since))
         .order("opened_at", { ascending: true })
         .limit(50000);
@@ -62,7 +62,9 @@ export async function GET(req: Request) {
     };
     const opens30 = await opensSince(now - 30 * DAY);
     const inLast = (ms: number) => opens30.filter((o) => Date.parse(String(o.opened_at)) >= now - ms);
-    const uniq = (rows: { user_id: string }[]) => new Set(rows.map((r) => r.user_id)).size;
+    const who = (r: { user_id: string | null; device: string | null }) => r.user_id || "d:" + (r.device || "?");
+    const uniq = (rows: { user_id: string | null; device: string | null }[]) => new Set(rows.map(who)).size;
+    const signedInShare = opens30.length ? Math.round((opens30.filter((o) => o.user_id).length / opens30.length) * 100) : 0;
     const o1 = inLast(DAY), o7 = inLast(7 * DAY);
     const opensPerDay: Record<string, number> = {};
     for (let i = 29; i >= 0; i--) opensPerDay[iso(now - i * DAY).slice(0, 10)] = 0;
@@ -75,6 +77,7 @@ export async function GET(req: Request) {
       today: o1.length, week: o7.length, month: opens30.length,
       peopleToday: uniq(o1), peopleWeek: uniq(o7), peopleMonth: uniq(opens30),
       appShare,
+      signedInShare,
       perDay: Object.entries(opensPerDay).map(([date, n]) => ({ date, n })),
     };
 

@@ -189,16 +189,21 @@ grant execute on function public.create_group(text, text) to authenticated;
 grant execute on function public.join_group(text, text) to authenticated;
 
 -- ---------- App opens (for the owner's Insights: visits) ----------
--- One row each time a signed-in person opens Dabar. Stores only who, when and how
--- (installed app or browser): nothing about what they read or write.
+-- One row each time Dabar is opened, by anyone (signed in or not). Stores only when, how
+-- (installed app or browser), the account if signed in, and for visitors without an account a
+-- random device number (no name, no email). Nothing about what they read or write.
 create table if not exists public.app_opens (
   id bigint generated always as identity primary key,
-  user_id uuid not null default auth.uid() references auth.users on delete cascade,
+  user_id uuid default auth.uid() references auth.users on delete cascade,
+  device text check (char_length(device) <= 64),
   opened_at timestamptz not null default now(),
   mode text not null default 'browser' check (mode in ('app','browser'))
 );
+alter table public.app_opens alter column user_id drop not null;
+alter table public.app_opens add column if not exists device text check (char_length(device) <= 64);
 create index if not exists app_opens_time_idx on public.app_opens (opened_at desc);
 alter table public.app_opens enable row level security;
 drop policy if exists "opens: record own" on public.app_opens;
-create policy "opens: record own" on public.app_opens for insert with check (user_id = auth.uid());
+create policy "opens: record own" on public.app_opens for insert to anon, authenticated
+  with check (user_id is null or user_id = auth.uid());
 -- No read policy: only the server (Insights page) can count these.
