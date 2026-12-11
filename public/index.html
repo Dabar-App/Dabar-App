@@ -709,7 +709,8 @@ const MEM={grace:{n:'Grace Tan',c:'lav',role:'Group leader'},mia:{n:'Mia Reyes',
 const who=k=>k==='me'?{n:S.user.name||'You',c:'sage',role:'You'}:MEM[k]||cName(k);
 function cName(k){try{return CL.names[k]||{n:'Member',c:'sage',role:'Member'}}catch(e){return{n:'Member',c:'sage',role:'Member'}}}
 const initials=n=>n.split(/\s+/).map(x=>x[0]).slice(0,2).join('').toUpperCase();
-const av=(k,cls='')=>{const m=who(k);return`<span class="av ${m.c} ${cls}" aria-hidden="true">${esc(initials(m.n))}</span>`};
+const avPhoto=k=>k==='me'?(S.user&&S.user.photo)||'':(typeof CL!=='undefined'&&CL.names&&CL.names[k]&&CL.names[k].p)||'';
+const av=(k,cls='')=>{const m=who(k),ph=avPhoto(k);return ph?`<span class="av ph ${cls}" aria-hidden="true"><img src="${ph}" alt=""></span>`:`<span class="av ${m.c} ${cls}" aria-hidden="true">${esc(initials(m.n))}</span>`};
 
 /* ---------- state ---------- */
 const KEY='wordtogether.v1';
@@ -2339,8 +2340,10 @@ function postHTML(p){const e=!!S.enc[p.id],open=openCmts[p.id];return`<article c
  </article>`}
 function PRS(){return CL.on?CL.prayers:S.prayers}
 function memKeys(){return CL.on?CL.members.map(m=>m.user_id===CL.user.id?'me':m.user_id):['me',...Object.keys(MEM)]}
-function authGate(title,body){return`<div class="gate"><span class="gate-ic">${ic('lock')}</span><h2>${title}</h2><p>${body}</p><div class="row" style="gap:8px;justify-content:center;flex-wrap:wrap"><button class="btn" data-act="au-open" data-m="new">Create a free account</button><button class="btn ghost" data-act="au-open" data-m="in">I have an account</button></div><p class="tiny muted" style="margin-top:12px">Reading the Bible and studying stay free, with no account needed.</p></div>`}
+function offGate(t,b){return`<div class="gate"><span class="gate-ic">${ic('lock')}</span><h2>${t}</h2><p>${b}</p><a class="btn" href="#bible">${ic('book')} Keep reading</a></div>`}
+function authGate(title,body){if(CL.offline)return offGate('You\'re offline','Signing in needs internet. You can still read, study, highlight and write in your journal; it all stays on this device.');return`<div class="gate"><span class="gate-ic">${ic('lock')}</span><h2>${title}</h2><p>${body}</p><div class="row" style="gap:8px;justify-content:center;flex-wrap:wrap"><button class="btn" data-act="au-open" data-m="new">Create a free account</button><button class="btn ghost" data-act="au-open" data-m="in">I have an account</button></div><p class="tiny muted" style="margin-top:12px">Reading the Bible and studying stay free, with no account needed.</p></div>`}
 function vCommunity(){
+ if(CL.offline)return`<div class="wrap fade" style="padding:28px 0 40px">${offGate('Community needs internet','Your group\'s reflections and prayers are shared online. Connect to Wi-Fi or data to see them. Everything else in Dabar keeps working.')}</div>`;
  if(CL.on&&!CL.user)return`<div class="wrap fade" style="padding:28px 0 40px">${authGate('Community is private','Discipleship / Small Groups are private circles for sharing reflections and praying together. Sign in with your email so only your group sees what you share.')}</div>`;
  if(S.user.mode!=='group')return`<div class="g-band"><div class="wrap fade">${bandArt('community')}<span class="kicker" style="color:var(--deep-lav)">${ic('users')} Community</span><h1>Grow together</h1><p style="max-width:52ch;margin-top:10px">Discipleship / Small Groups are private circles for studying, sharing reflections and praying together. You stay in control of what you share.</p><div class="row" style="margin-top:18px"><button class="btn" data-act="join-group">Join with an invitation code</button><button class="btn ghost" data-act="create-group">Create a Discipleship / Small Group</button></div></div></div><div class="wrap"><div class="empty"><svg class="sp" viewBox="0 0 160 80"><use href="#sprig"/></svg><h3>Your group's feed will live here</h3><p>Reflections, encouragement and prayer, all in one warm place.</p></div></div>`;
  const tabs=[['feed','Reflections'],['discussion','This week'],['members','Members'],['sharing','Sharing settings']].filter(t=>!(CL.on&&t[0]==='discussion'));if(CL.on&&ctab==='discussion')ctab='feed';
@@ -2372,9 +2375,10 @@ function prayerCard(p){const mine=p.by==='me',pr=!!S.prayed[p.id];return`<articl
  <div class="ft">${p.vis==='group'||!mine?`<button class="act" data-act="pray" data-id="${p.id}" aria-pressed="${pr}">${ic('flame')} ${pr?'Prayed':'I prayed'} · ${p.prayed+(pr?1:0)}</button>`:''}${!mine&&!p.cloud?`<button class="act" data-act="penc" data-id="${p.id}">${ic('heart')} Encourage</button>`:''}${mine&&!p.answered?`<button class="act" data-act="answer" data-id="${p.id}">${ic('check')} Mark answered</button>`:''}${mine&&!p.cloud?`<button class="act" data-act="pvis" data-id="${p.id}">${p.vis==='private'?ic('users')+' Share with group':ic('lock')+' Make private'}</button>`:''}</div>
  </article>`}
 function vPrayer(){
+ const offNote=CL.offline&&CL.user?`<div class="note" style="margin:0 0 12px">${ic('lock')} You're offline. Your private prayers are here; group prayers will appear when you're back online.</div>`:'';
  if(CL.on&&!CL.user)return`<div class="wrap fade" style="padding:28px 0 40px">${authGate('Prayer is private','Create a free account with your email to keep your prayer requests, pray with your Discipleship / Small Group, and remember answered prayers.')}</div>`;
  const AP=CL.on?[...S.prayers.filter(p=>p.vis==='private'),...CL.prayers]:S.prayers;const L={group:AP.filter(p=>p.vis==='group'&&!p.answered),mine:AP.filter(p=>p.by==='me'),answered:AP.filter(p=>p.answered&&(p.vis==='group'||p.by==='me'))}[ptab];
- return`<div class="p-band"><div class="wrap fade">${bandArt('prayer')}<span class="kicker" style="color:var(--deep-peach)">${ic('flame')} Prayer</span><h1>Carry each other's burdens</h1><p style="margin:8px 0 18px;color:var(--deep-peach);max-width:50ch"><span class="serif" style="font-size:20px;font-style:italic">"Bear ye one another's burdens, and so fulfil the law of Christ."</span> · Galatians 6:2</p><button class="btn" data-act="prayer-new">${ic('plus')} New prayer request</button></div></div>
+ return`<div class="p-band"><div class="wrap fade">${offNote}${bandArt('prayer')}<span class="kicker" style="color:var(--deep-peach)">${ic('flame')} Prayer</span><h1>Carry each other's burdens</h1><p style="margin:8px 0 18px;color:var(--deep-peach);max-width:50ch"><span class="serif" style="font-size:20px;font-style:italic">"Bear ye one another's burdens, and so fulfil the law of Christ."</span> · Galatians 6:2</p><button class="btn" data-act="prayer-new">${ic('plus')} New prayer request</button></div></div>
  <div class="wrap"><div style="margin-top:18px" class="seg" role="tablist" aria-label="Prayer">${[['group','Group requests'],['mine','My requests'],['answered','Answered & testimonies']].map(([k,l])=>`<button role="tab" aria-selected="${ptab===k}" data-act="ptab" data-t="${k}">${l}</button>`).join('')}</div>
  ${ptab==='group'&&CL.on&&!CL.user?authGate('Group prayer is private','Sign in with your email to see and share prayer requests with your Discipleship / Small Group. Your private prayers stay on this device.'):L.length?`<div class="plist">${L.map(prayerCard).join('')}</div>`:`<div class="empty"><svg class="sp" viewBox="0 0 160 80"><use href="#sprig"/></svg><h3>${ptab==='answered'?'Answered prayers will gather here':'No requests here yet'}</h3><p>${ptab==='answered'?'When God answers, come back and share what He did.':'Whatever is on your heart, big or small, you can bring it here.'}</p><button class="btn sm" data-act="prayer-new">Share a request</button></div>`}
  </div>`;
@@ -2490,6 +2494,9 @@ document.addEventListener('click',e=>{
  case 'ws-discuss':{const r=wsRef();sheet('Talk it over together',`<p class="small muted">Use these with a friend or your group. There are no wrong answers; keep coming back to the text.</p><ol class="disc-q"><li>What happens in ${esc(r)}, in your own words?</li><li>Which word or verse stood out to you, and why?</li><li>What did the cross-references help you see?</li><li>What would this chapter have meant to its first readers?</li><li>${esc(Q[0].q)}</li><li>${esc(Q[1].q)}</li><li>${esc(Q[2].q)}</li><li>How can we pray for each other this week?</li></ol>`);break}
  case 'p1-finish':{p1Sync();chapterDone(19,1);burst(innerWidth/2,160,'heart');sheet('Chapter complete',finishHTML({ref:'Proverbs 1',secs:UNITS.length,next:'<button class="btn" data-act="ws-open-b" data-b="19" data-c="2">Study Proverbs 2 '+ARROWB+'</button>',extras:`<button class="xcard" data-act="goto" data-id="test"><span class="bub">${ic('shield')}</span><span><b>Test It Through Scripture</b><span class="small muted">Weigh a popular idea against the Word (1 John 4:1).</span></span></button>`}));break}
  case 'rt-open':{const b=+d.b;rtOpen=b;sheet(BOOKNAMES[b],rtSheetHTML(b));break}
+ case 'off-get':offlineDownload(d.k);break;
+ case 'pf-photo-del':{S.user.photo='';save();pfPhotoSync('');closeSheet();render(true);toast('Photo removed');break}
+ case 'off-del':offlineRemove();break;
  case 'rt-tab':{rtTab=d.t;const y=getY();render(true);setY(y);break}
  case 'rt-tick':{const k=d.b+'.'+d.c;S.read=S.read||{};if(S.read[k]&&isStudied(+d.b,+d.c)){toast('You studied this chapter, so it stays marked as read');break}if(S.read[k])delete S.read[k];else S.read[k]=Date.now();save();const y=getY();render(true);setY(y);if(!$('#sheetWrap').hidden&&rtOpen===+d.b)$('#sheetBody').innerHTML=rtSheetHTML(+d.b);rtCheckDone();break}
  case 'rt-book-all':{const b=+d.b,n=BOV[b][1][BOV[b][1].length-1][1],all=readCount(b)===n;S.read=S.read||{};for(let c=1;c<=n;c++){const k=b+'.'+c;if(all){if(!isStudied(b,c))delete S.read[k]}else if(!S.read[k])S.read[k]=Date.now()}save();const y=getY();render(true);setY(y);if(!$('#sheetWrap').hidden&&rtOpen===b)$('#sheetBody').innerHTML=rtSheetHTML(b);rtCheckDone();break}
@@ -2627,7 +2634,7 @@ document.addEventListener('click',e=>{
  case 'answer':sheet('Mark as answered',`<form data-form="answer" data-id="${d.id}"><p>Praise God! Would you like to share what He did? Testimonies encourage everyone.</p><label class="f" for="an-text">Your testimony (optional)</label><textarea id="an-text" placeholder="How did God answer?"></textarea><button class="btn" style="width:100%;margin-top:12px" type="submit">${ic('check')} Mark answered</button></form>`);break;
  case 'pvis':if(CL.on){const p=S.prayers.find(x=>x.id===d.id);if(p&&p.vis==='private'){if(!CL.g){toast('Join a Discipleship / Small Group first');break}cloudPrayer(p.title,p.text).then(()=>{S.prayers=S.prayers.filter(x=>x.id!==p.id);save();ptab='group';render(true);toast('Shared with '+S.user.group)}).catch(e=>toast(errMsg(e)))}break}
  case 'pvis':{const p=S.prayers.find(x=>x.id===d.id);if(S.user.mode!=='group'&&p.vis==='private'){toast('Join a Discipleship / Small Group to share requests');break}p.vis=p.vis==='private'?'group':'private';save();render(true);toast(p.vis==='private'?'Now private, only you can see it':'Shared with your group');break}
- case 'profile':sheet('Profile & settings',`<div class="row" style="margin-bottom:10px">${av('me')}<div><b style="color:var(--olive)">${esc(S.user.name)}</b><div class="muted small">${S.user.mode==='group'?esc(S.user.group):'Studying individually'}</div></div></div>${rtMini()}${!isStandalone()&&insCanOffer()?`<div class="switch" style="margin:0 0 12px"><span><b>Add Dabar to your home screen</b><span class="small muted">Open it full screen, like an app</span></span><button class="btn sm" data-act="ins-go">${INS.prompt&&!INS.inApp?'Install':'How'}</button></div>`:''}${CL.on&&!CL.user?`<div class="pf-acc"><div class="switch"><span><b>Account</b><span class="small muted">Free. For groups, and to keep your journal safe on any device</span></span><button class="btn sm" data-act="au-open" data-m="new">Sign in</button></div></div>`:''}${CL.on&&CL.user?`<div class="pf-acc"><div class="switch"><span><b>Account</b><span class="small muted">${esc(CL.user.email)}</span></span><button class="btn sm ghost" data-act="cl-signout">Sign out</button></div>${CL.admin?`<div class="switch"><span><b>Insights</b><span class="small muted">Users, sign-ups and activity · admins only</span></span><a class="btn sm" href="#admin" data-act="sheet-close">Open</a></div>`:''}</div>`:''}<form data-form="profile"><label class="f" for="pf-name">Name</label><input type="text" id="pf-name" value="${esc(S.user.name)}"><button class="btn" style="margin-top:12px" type="submit">Save</button></form><div style="margin-top:20px">${CL.on?'':`<div class="switch"><span><b>Study mode</b><span class="small muted">${S.user.mode==='group'?'With a Discipleship / Small Group':'On my own'}</span></span><button class="btn sm ghost" data-act="toggle-mode">${S.user.mode==='group'?'Switch to individual':'Join a Discipleship / Small Group'}</button></span></div>`}<div class="switch"><span><b>Contact us</b><span class="small muted">Questions, feedback or prayer for the app</span></span><a class="btn sm ghost" href="mailto:${CONTACT}?subject=${encodeURIComponent('Dabar')}">Email us</a></div><div class="switch"><span><b>Sharing permissions</b><span class="small muted">Choose what your group sees</span></span><a class="btn sm ghost" href="#community" data-act="perm-go">Open</a></div><div class="switch"><span><b>Notifications</b><span class="small muted">One gentle daily reminder at most. No streak alerts, ever.</span></span><input type="checkbox" class="tog" checked aria-label="Gentle daily reminder"></div>${CL.on?'':`<div class="switch"><span><b>Replay welcome</b><span class="small muted">See onboarding again</span></span><button class="btn sm ghost" data-act="replay">Replay</button></div><div class="switch"><span><b>Reset prototype data</b><span class="small muted">Restore the sample content</span></span><button class="btn sm ghost" data-act="reset">Reset</button>`}</div></div>`);break;
+ case 'profile':sheet('Profile & settings',`<div class="pf-me"><label class="pf-ph" for="pf-photo" title="Change photo">${av('me','big')}<span class="pf-cam">${ic('pen')}</span></label><input type="file" id="pf-photo" accept="image/*" hidden><div><b style="color:var(--olive)">${esc(S.user.name)}</b><div class="muted small">${S.user.mode==='group'?esc(S.user.group):'Studying individually'}</div><div class="row" style="gap:6px;margin-top:6px"><label class="btn sm ghost" for="pf-photo" style="cursor:pointer">${S.user.photo?'Change photo':'Add a photo'}</label>${S.user.photo?`<button class="btn sm ghost" data-act="pf-photo-del">Remove</button>`:''}</div></div></div>${rtMini()}${offlineHTML()}${!isStandalone()&&insCanOffer()?`<div class="switch" style="margin:0 0 12px"><span><b>Add Dabar to your home screen</b><span class="small muted">Open it full screen, like an app</span></span><button class="btn sm" data-act="ins-go">${INS.prompt&&!INS.inApp?'Install':'How'}</button></div>`:''}${CL.on&&!CL.user?`<div class="pf-acc"><div class="switch"><span><b>Account</b><span class="small muted">Free. For groups, and to keep your journal safe on any device</span></span><button class="btn sm" data-act="au-open" data-m="new">Sign in</button></div></div>`:''}${CL.on&&CL.user?`<div class="pf-acc"><div class="switch"><span><b>Account</b><span class="small muted">${esc(CL.user.email)}</span></span><button class="btn sm ghost" data-act="cl-signout">Sign out</button></div>${CL.admin?`<div class="switch"><span><b>Insights</b><span class="small muted">Users, sign-ups and activity · admins only</span></span><a class="btn sm" href="#admin" data-act="sheet-close">Open</a></div>`:''}</div>`:''}<form data-form="profile"><label class="f" for="pf-name">Name</label><input type="text" id="pf-name" value="${esc(S.user.name)}"><button class="btn" style="margin-top:12px" type="submit">Save</button></form><div style="margin-top:20px">${CL.on?'':`<div class="switch"><span><b>Study mode</b><span class="small muted">${S.user.mode==='group'?'With a Discipleship / Small Group':'On my own'}</span></span><button class="btn sm ghost" data-act="toggle-mode">${S.user.mode==='group'?'Switch to individual':'Join a Discipleship / Small Group'}</button></span></div>`}<div class="switch"><span><b>Contact us</b><span class="small muted">Questions, feedback or prayer for the app</span></span><a class="btn sm ghost" href="mailto:${CONTACT}?subject=${encodeURIComponent('Dabar')}">Email us</a></div><div class="switch"><span><b>Sharing permissions</b><span class="small muted">Choose what your group sees</span></span><a class="btn sm ghost" href="#community" data-act="perm-go">Open</a></div><div class="switch"><span><b>Notifications</b><span class="small muted">One gentle daily reminder at most. No streak alerts, ever.</span></span><input type="checkbox" class="tog" checked aria-label="Gentle daily reminder"></div>${CL.on?'':`<div class="switch"><span><b>Replay welcome</b><span class="small muted">See onboarding again</span></span><button class="btn sm ghost" data-act="replay">Replay</button></div><div class="switch"><span><b>Reset prototype data</b><span class="small muted">Restore the sample content</span></span><button class="btn sm ghost" data-act="reset">Reset</button>`}</div></div>`);break;
  case 'toggle-mode':if(S.user.mode==='group'){S.user.mode='solo';save();closeSheet();render(true);toast('Studying individually. Your journal is unchanged.')}else{closeSheet();setTimeout(joinSheet,60)}break;
  case 'perm-go':ctab='sharing';closeSheet();if(route()==='community')render(true);break;
  case 'replay':closeSheet();openOb();break;
@@ -2684,10 +2691,54 @@ const hoNew=()=>{const a=new Uint8Array(16);crypto.getRandomValues(a);return[...
 function hoGet(){try{const o=JSON.parse(localStorage.getItem(HOK)||'null');return o&&o.n&&Date.now()-o.at<30*60e3?o:null}catch(e){return null}}
 async function hoApi(body,token){const r=await withTimeout(fetch('/api/handoff',{method:'POST',cache:'no-store',headers:Object.assign({'Content-Type':'application/json'},token?{Authorization:'Bearer '+token}:{}),body:JSON.stringify(body)}),8000);return r.ok?r.json():{}}
 async function hoClaim(){const o=hoGet();if(!o||!CL.on||CL.user)return false;try{const j=await hoApi({action:'claim',nonce:o.n});if(!j.refresh_token)return false;const {data,error}=await CL.sb.auth.refreshSession({refresh_token:j.refresh_token});if(error||!data||!data.session)return false;try{localStorage.removeItem(HOK)}catch(e){}if(o.after)CL.auth.after=o.after;return true}catch(e){return false}}
+/* ---------- Offline: download for offline, offline status ---------- */
+const OFFK='dabar-offline',DATAC='dabar-data-v1';
+let OFF={busy:false,done:0,total:0,kind:'',err:''};
+function offGet(){try{return JSON.parse(localStorage.getItem(OFFK)||'{}')}catch(e){return{}}}
+const mb=n=>Math.max(1,Math.round(n/1e6))+' MB';
+function offlineHTML(){const o=offGet(),can='caches' in window;
+ if(!can)return'';
+ const st=o.study?'The Bible and the whole study library are saved on this device.':o.bible?'The Bible is saved on this device. Study notes are saved as you open each book.':'Bible books and study notes are saved as you open them. Download ahead so everything works without internet.';
+ return`<div class="pf-off" id="pfOff"><div class="switch" style="align-items:flex-start"><span><b>${ic('check')} Use Dabar offline</b><span class="small muted">${st}</span></span></div>
+ ${OFF.busy?`<div class="off-prog"><div class="h2-prog"><div><i style="width:${OFF.total?Math.round(OFF.done/OFF.total*100):0}%"></i></div><span>${OFF.total?Math.round(OFF.done/OFF.total*100):0}%</span></div><span class="tiny muted">Downloading… keep Dabar open. ${OFF.done} of ${OFF.total} files</span></div>`:
+ `<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:6px">${o.bible?'':`<button class="btn sm" data-act="off-get" data-k="bible">Download the Bible (about 11 MB)</button>`}${o.study?'':`<button class="btn sm ${o.bible?'':'ghost'}" data-act="off-get" data-k="all">${o.bible?'Download the study library (about 63 MB)':'Bible + study library (about 74 MB)'}</button>`}${o.bible||o.study?`<button class="btn sm ghost" data-act="off-del">Remove offline files</button>`:''}</div>`}
+ ${OFF.err?`<p class="au-err" style="margin:8px 0 0">${esc(OFF.err)}</p>`:''}
+ <p class="tiny muted" style="margin:8px 0 0">Works without internet: reading, guided study, highlights, notes, journal, private prayers and your tracker. Needs internet: signing in, Community and group prayer. What you write offline syncs when you're back online.</p></div>`}
+function offPaint(){const el=$('#pfOff');if(el)el.outerHTML=offlineHTML()}
+async function offlineDownload(kind){if(OFF.busy)return;OFF={busy:true,done:0,total:0,kind,err:''};offPaint();
+ try{try{if(navigator.storage&&navigator.storage.persist)await navigator.storage.persist()}catch(e){}
+  const m=await (await fetch('offline.json',{cache:'no-store'})).json();
+  const list=[...m.bible.files,...(kind==='all'?m.study.files:[])].map(f=>new URL(f,location.href).pathname);
+  const c=await caches.open(DATAC);OFF.total=list.length;offPaint();
+  let i=0,fails=0;const worker=async()=>{while(i<list.length){const u=list[i++];try{if(!(await c.match(u))){const r=await fetch(u,{cache:'no-store'});if(r.ok)await c.put(u,r);else fails++}}catch(e){fails++}OFF.done++;if(OFF.done%5===0||OFF.done===OFF.total)offPaint()}};
+  await Promise.all([worker(),worker(),worker(),worker()]);
+  if(fails){OFF.err=`${fails} file${fails===1?'':'s'} couldn't be downloaded. Check your connection and tap download again; finished files are kept.`}
+  else{const o=offGet();o.bible=Date.now();if(kind==='all')o.study=Date.now();localStorage.setItem(OFFK,JSON.stringify(o));toast(kind==='all'?'Everything is saved for offline use':'The Bible is saved for offline use')}
+ }catch(e){OFF.err='You need to be online to download. Try again when you have internet.'}
+ OFF.busy=false;offPaint()}
+async function offlineRemove(){try{await caches.delete(DATAC)}catch(e){}localStorage.removeItem(OFFK);OFF.err='';offPaint();toast('Offline files removed. Books will be saved again as you open them.')}
+
+/* ---------- Sync when back online ---------- */
+const DIRTY='dabar-dirty';
+window.addEventListener('online',async()=>{if(CL.offline){CL.offline=false;await cloudBoot();render(true);if(CL.user)toast('Back online. Your notes are synced.')}else if(CL.user&&localStorage.getItem(DIRTY))cloudPush()});
+
+/* ---------- Profile photo: resized on the phone to a small square (about 15 KB) ---------- */
+function pfPhotoSync(ph){if(CL.on&&CL.user&&CL.sb&&!CL.offline)CL.sb.from('group_members').update({photo:ph||null}).eq('user_id',CL.user.id).then(()=>{if(CL.g)loadGroupData().then(()=>render(true)).catch(()=>{})},()=>{})}
+document.addEventListener('change',e=>{const t=e.target;if(t.id!=='pf-photo'||!t.files||!t.files[0])return;const f=t.files[0];if(!/^image\//.test(f.type)){toast('Please choose a photo');return}
+ const url=URL.createObjectURL(f),img=new Image();img.onload=()=>{const N=192,c=document.createElement('canvas');c.width=c.height=N;const x=c.getContext('2d'),m=Math.min(img.naturalWidth,img.naturalHeight);
+  x.drawImage(img,(img.naturalWidth-m)/2,(img.naturalHeight-m)/2,m,m,0,0,N,N);URL.revokeObjectURL(url);const ph=c.toDataURL('image/jpeg',0.82);S.user.photo=ph;save();pfPhotoSync(ph);closeSheet();render(true);toast('Photo updated')};
+ img.onerror=()=>{URL.revokeObjectURL(url);toast('That photo could not be opened. Try another one.')};img.src=url});
+
 async function cloudBoot(){
  try{
-  const r=await withTimeout(fetch('/api/config',{cache:'no-store'}),5000);if(!r.ok)return;
-  const j=await r.json();if(!j||!j.accounts||!j.url||!j.anonKey)return;CL.required=!!j.accountRequired;CL.code=!!j.emailCode;
+  let j=null;
+  try{const r=await withTimeout(fetch('/api/config',{cache:'no-store'}),5000);if(r.ok){j=await r.json();try{localStorage.setItem('dabar-cfg',JSON.stringify(j))}catch(e){}}}catch(e){}
+  if(!j){/* offline: keep using the account that's on this device */
+   let c=null;try{c=JSON.parse(localStorage.getItem('dabar-cfg')||'null')}catch(e){}
+   if(c&&c.accounts){let u=null;try{const a=JSON.parse(localStorage.getItem('dabar-auth')||'null');u=a&&(a.user||(a.currentSession&&a.currentSession.user))||null}catch(e){}
+    CL.on=true;CL.offline=true;CL.user=u;CL.code=!!c.emailCode;CL.required=false}
+   return}
+  if(!j||!j.accounts||!j.url||!j.anonKey)return;CL.required=!!j.accountRequired;CL.code=!!j.emailCode;
   const H=location.hash||'';CL.linkErr=/error_description=/.test(H)?(/expired|invalid/i.test(decodeURIComponent(H))?'That sign-in link has expired or was already used. Please ask for a new one.':'That sign-in link didn\'t work. Please ask for a new one.'):'';CL.fromLink=/access_token=/.test(H);const hn=(new URLSearchParams(location.search).get('h')||'').toLowerCase();
   if(!window.supabase)await withTimeout(loadScript('vendor/supabase.js'),10000);
   CL.sb=window.supabase.createClient(j.url,j.anonKey,{auth:{persistSession:true,autoRefreshToken:true,storageKey:'dabar-auth',detectSessionInUrl:true,flowType:'implicit'}});
@@ -2708,6 +2759,7 @@ function cleanState(base){const s=Object.assign(structuredClone(DEF),base||{});
  s.journal=(s.journal||[]).filter(x=>!SAMPLE_IDS.has(x.id));s.feed=[];s.disc=[];s.prayers=(s.prayers||[]).filter(x=>!SAMPLE_IDS.has(x.id)&&x.vis==='private');
  s.user=Object.assign({},s.user,{mode:'solo',group:'',code:''});return s}
 async function cloudAfterLogin(session){
+ setTimeout(()=>{if(CL.user&&localStorage.getItem(DIRTY))cloudPush()},2500);
  CL.user=session.user;const uid=CL.user.id;
  const [{data:prof},{data:row}]=await Promise.all([
   CL.sb.from('profiles').select('name,email').eq('id',uid).maybeSingle(),
@@ -2732,9 +2784,11 @@ function mergeState(srv,loc){const out=Object.assign(structuredClone(DEF),srv);i
  for(const k of ['read','hl','vn','fin','wsn','unote','p1f','vnote','prayed','enc'])if(loc[k]&&typeof loc[k]==='object')out[k]=Object.assign({},loc[k],srv[k]||{});
  const sg=srv.garden||[];out.garden=[...sg,...(loc.garden||[]).filter(g=>!sg.some(x=>x.k===g.k))];return out}
 let pushT=null;
-function cloudQueue(){if(!CL.user)return;clearTimeout(pushT);pushT=setTimeout(cloudPush,1500)}
+function cloudQueue(){if(!CL.user)return;try{localStorage.setItem(DIRTY,'1')}catch(e){}clearTimeout(pushT);pushT=setTimeout(cloudPush,1500)}
 function cloudPush(){if(!CL.user)return Promise.resolve();clearTimeout(pushT);
- return CL.sb.from('user_state').upsert({user_id:CL.user.id,data:S,updated_at:new Date().toISOString()}).then(({error})=>{if(error)console.warn('sync',error.message)},()=>{})}
+ try{localStorage.setItem(DIRTY,'1')}catch(e){}
+ if(!CL.sb||CL.offline||navigator.onLine===false)return Promise.resolve();
+ return CL.sb.from('user_state').upsert({user_id:CL.user.id,data:S,updated_at:new Date().toISOString()}).then(({error})=>{if(error)console.warn('sync',error.message);else try{localStorage.removeItem(DIRTY)}catch(e){}},()=>{})}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&CL.user)cloudPush()});
 window.addEventListener('storage',async e=>{if(e.key!=='dabar-auth'||!CL.on||CL.user||!e.newValue)return;try{const {data}=await CL.sb.auth.getSession();if(data&&data.session){const after=CL.auth.after;await cloudAfterLogin(data.session);render(true);if(after==='admin'||route()==='admin'){$('#ob').hidden=true;if(!S.user.onboarded){S.user.onboarded=true;save()}render(true)}else if(after==='ob'){ob.step=3;ob.mode='group';ob.name=S.user.name;$('#ob').hidden=false;renderOb()}else if(!S.user.onboarded){openOb();ob.step=2;ob.name=S.user.name;renderOb()}else{$('#ob').hidden=true;toast('Signed in. Welcome, '+(S.user.name||'friend')+'!')}}}catch(er){}});
 async function cloudCheckAdmin(){try{const {data}=await CL.sb.auth.getSession();const tok=data&&data.session&&data.session.access_token;if(!tok)return;
@@ -2752,11 +2806,11 @@ async function loadMyGroup(){
 }
 async function loadGroupData(){if(!CL.g)return;const gid=CL.g.id,me=CL.user.id;
  const [m,p,pr]=await Promise.all([
-  CL.sb.from('group_members').select('user_id,display_name,role,joined_at').eq('group_id',gid).order('joined_at'),
+  CL.sb.from('group_members').select('user_id,display_name,role,joined_at,photo').eq('group_id',gid).order('joined_at').then(r=>r.error?CL.sb.from('group_members').select('user_id,display_name,role,joined_at').eq('group_id',gid).order('joined_at'):r),
   CL.sb.from('group_posts').select('id,user_id,ref,kind,body,created_at').eq('group_id',gid).order('created_at',{ascending:false}).limit(100),
   CL.sb.from('group_prayers').select('id,user_id,title,body,answered,answered_at,testimony,created_at').eq('group_id',gid).order('created_at',{ascending:false}).limit(100)]);
  CL.members=m.data||[];CL.names={};
- for(const x of CL.members)CL.names[x.user_id]={n:x.display_name,c:colFor(x.user_id),role:x.role==='leader'?'Group leader':'Member'};
+ for(const x of CL.members)CL.names[x.user_id]={n:x.display_name,c:colFor(x.user_id),role:x.role==='leader'?'Group leader':'Member',p:x.photo||''};
  const by=u=>u===me?'me':u;
  CL.posts=(p.data||[]).map(x=>({id:x.id,by:by(x.user_id),at:Date.parse(x.created_at),ref:x.ref||'',q:x.kind||'Reflection',text:x.body,enc:0,comments:[],cloud:true}));
  const ids=(pr.data||[]).map(x=>x.id);let prayed=[];
@@ -3895,6 +3949,12 @@ details.gs-deep-cta summary{cursor:pointer;list-style:none}details.gs-deep-cta s
 .pbody [data-hl=green]{background:linear-gradient(transparent 14%,#CBE6B4 14% 88%,transparent 88%)!important}.hlb[data-k=green] i,.hlb[data-k=green] span{background:#CBE6B4!important}
 .pbody [data-hl=orange]{background:linear-gradient(transparent 14%,#FFD4A3 14% 88%,transparent 88%)!important}.hlb[data-k=orange] i,.hlb[data-k=orange] span{background:#FFD4A3!important}
 .preach{display:grid;gap:8px}
+.pf-off{background:#F4F7F3;border:1px solid #DCE6DA;border-radius:16px;padding:10px 12px;margin:0 0 14px}.pf-off .switch{border:0;padding:0}.off-prog{margin-top:6px}
+.off-pill{position:fixed;top:calc(8px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:70;background:#253D30;color:#fff;font:600 12.5px Inter,sans-serif;padding:6px 12px;border-radius:99px;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+.av.ph{padding:0;overflow:hidden;background:#fff}.av.ph img{width:100%;height:100%;object-fit:cover;display:block}.av.ph{filter:none!important}
+.pf-me{display:flex;gap:14px;align-items:center;margin-bottom:14px}.pf-ph{position:relative;cursor:pointer;flex:none}.pf-ph .av.big{width:72px;height:72px;font-size:24px}
+.pf-cam{position:absolute;right:-2px;bottom:-2px;width:26px;height:26px;border-radius:50%;background:#2F5240;color:#fff;display:grid;place-items:center;border:2px solid #fff}.pf-cam .ico{width:13px;height:13px}
+.av.ph{border-radius:50%!important}
 </style>
 </body>
 </html>

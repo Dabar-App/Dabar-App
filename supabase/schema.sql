@@ -239,3 +239,8 @@ grant insert on public.app_opens to anon, authenticated;
 grant all on all tables in schema public to service_role;
 grant usage, select on all sequences in schema public to anon, authenticated, service_role;
 revoke all on public.auth_handoff from anon, authenticated;
+
+-- Profile photos shown to your group (a small square image, about 15 KB, made on the phone).
+alter table public.group_members add column if not exists photo text;
+alter table public.group_members drop constraint if exists group_members_photo_size;
+alter table public.group_members add constraint group_members_photo_size check (photo is null or length(photo) < 120000);
