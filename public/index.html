@@ -2403,7 +2403,7 @@ function renderOb(){
   <span class="chip-ey"><span class="chip-ic">${ic('spark')}</span>A Bible study companion for you and your group</span>
   <h1 class="ob-h">Open the Word.<br><em>Understand</em> it.<br>Grow together.</h1>
   <p class="h-lead">A calm, beautiful space to read Scripture in its context, explore the original words, reflect honestly and encourage one another.</p>
-  <div class="row" style="gap:12px;margin-top:26px"><button class="btn big" data-act="ob-next">Begin your journey ${ARROWB}</button><button class="btn big ghost" data-act="ob-invite">${ic('users')} I have an invite code</button></div>
+  <div class="row" style="gap:12px;margin-top:26px"><button class="btn big" data-act="ob-next">Begin your journey ${ARROWB}</button><button class="btn big ghost" data-act="ob-invite">${ic('users')} I have an invite code</button></div>${CL.on&&!CL.user?`<p class="ob-signin">Already have an account? <button class="linkbtn" data-act="au-open" data-m="in">Sign in</button></p>`:''}
   <div class="pillars"><div><span class="pi" style="background:var(--sage)">${ic('book')}</span><b>Understand</b><span>Context, authors and original words</span></div><div><span class="pi" style="background:var(--lav);color:#385545">${ic('search')}</span><b>Discern</b><span>Test every idea through Scripture</span></div><div><span class="pi" style="background:var(--peach);color:#385545">${ic('heart')}</span><b>Apply</b><span>Reflect, journal and grow together</span></div></div>
   <div class="trust"><span>${ic('lock')} Private by default</span><span>${ic('check')} No streaks or pressure</span><span>${ic('check')} Made for small groups</span></div>
  </div><div class="ob-art ob-art2">${photo('welcome','Sunlight through olive trees','ph-welcome')}<figure class="ob-verse"><blockquote class="scripture">"The fear of the LORD is the beginning of knowledge."</blockquote><figcaption>Proverbs 1:7</figcaption></figure></div></div>`;
@@ -2596,7 +2596,7 @@ document.addEventListener('click',e=>{
  case 'vd-ctx':{const c=$('#vdctx');if(c)c.scrollIntoView({block:'start',behavior:RM()?'auto':'smooth'});break}
  case 'vd-share':{const x=todayCV(),txt=`"${x.text}" (${cvRef(x)}, WEB)\n\nIn context: ${x.means}`;if(navigator.share){navigator.share({title:cvRef(x),text:txt}).catch(()=>{})}else if(navigator.clipboard){navigator.clipboard.writeText(txt).then(()=>toast('Copied, ready to paste')).catch(()=>toast('Could not copy'))}break}
  case 'au-open':openAuth(d.m||'new');break;
- case 'au-close':{const A=CL.auth;if(A.after==='ob'){ob.mode='solo';ob.step=3;renderOb();toast('You can join a group anytime from Community')}else{$('#ob').hidden=true;render(true)}break}
+ case 'au-close':{const A=CL.auth;if(A.after==='ob'){ob.mode='solo';ob.step=3;renderOb();toast('You can join a group anytime from Community')}else if(!S.user.onboarded){ob.step=0;renderOb()}else{$('#ob').hidden=true;render(true)}break}
  case 'au-mode':CL.auth.mode=d.m;CL.auth.err='';renderAuth();break;
  case 'au-back':CL.auth.step='email';CL.auth.err='';try{localStorage.removeItem(HOK)}catch(e){}renderAuth();break;
  case 'ho-here':hoKeepHere();break;
@@ -2696,7 +2696,8 @@ function cloudPush(){if(!CL.user)return Promise.resolve();clearTimeout(pushT);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&CL.user)cloudPush()});
 window.addEventListener('storage',async e=>{if(e.key!=='dabar-auth'||!CL.on||CL.user||!e.newValue)return;try{const {data}=await CL.sb.auth.getSession();if(data&&data.session){const after=CL.auth.after;await cloudAfterLogin(data.session);render(true);if(after==='ob'){ob.step=3;ob.mode='group';ob.name=S.user.name;$('#ob').hidden=false;renderOb()}else if(!S.user.onboarded){openOb();ob.step=2;ob.name=S.user.name;renderOb()}else{$('#ob').hidden=true;toast('Signed in. Welcome, '+(S.user.name||'friend')+'!')}}}catch(er){}});
 async function cloudCheckAdmin(){try{const {data}=await CL.sb.auth.getSession();const tok=data&&data.session&&data.session.access_token;if(!tok)return;
- const r=await fetch('/api/admin/stats',{headers:{Authorization:'Bearer '+tok},cache:'no-store'});if(r.ok){CL.admin=true;CL.stats=await r.json();if(route()==='admin')render(true)}}catch(e){}}
+ const m=await fetch('/api/admin/me',{headers:{Authorization:'Bearer '+tok},cache:'no-store'});const mj=m.ok?await m.json():{};if(!mj.admin)return;
+ CL.admin=true;CL.statsErr='';const r=await fetch('/api/admin/stats',{headers:{Authorization:'Bearer '+tok},cache:'no-store'});if(r.ok){CL.stats=await r.json()}else{CL.statsErr='The insights could not load right now. If this keeps happening, make sure the latest database setup (schema.sql) has been run in Supabase.'}if(route()==='admin')render(true)}catch(e){}}
 const MCOL=['lav','peach','butter','euc','sage'];
 function colFor(id){let h=0;for(const ch of id)h=(h*31+ch.charCodeAt(0))>>>0;return MCOL[h%MCOL.length]}
 async function loadMyGroup(){
@@ -2798,7 +2799,7 @@ function adChart(rows,label){const W=600,H=150,max=Math.max(1,...rows.map(x=>x.n
 function vAdmin(){
  if(!CL.on)return`<div class="wrap fade" style="padding:40px 0"><h1>Insights</h1><p class="muted">Insights appear once accounts are set up on your live site.</p></div>`;
  if(!CL.admin)return`<div class="wrap fade" style="padding:40px 0"><h1>Insights</h1><p class="muted">This page is only for Dabar's admins.</p></div>`;
- const s=CL.stats;if(!s)return`<div class="wrap fade" style="padding:40px 0"><h1>Insights</h1><p class="muted">Loading…</p></div>`;
+ const s=CL.stats;if(!s)return`<div class="wrap fade" style="padding:40px 0"><h1>Insights</h1><p class="muted">${CL.statsErr?esc(CL.statsErr):'Loading…'}</p></div>`;
  const U=s.users,G=s.groups,max=Math.max(1,...s.signupsPerDay.map(x=>x.n)),W=600,H=150,bw=W/s.signupsPerDay.length;
  const fmt=d=>new Date(d).toLocaleDateString(undefined,{month:'short',day:'numeric'});
  const card=(n,l,sub)=>`<div class="ad-card"><b>${n.toLocaleString()}</b><span>${l}</span>${sub?`<span class="tiny muted">${sub}</span>`:''}</div>`;
@@ -3800,6 +3801,7 @@ svg.sp,svg[aria-hidden="true"],.ob-art,.band-art,[class*="art"] svg{pointer-even
 .hs-steps b{display:block;font-size:15px;color:#253D30}.hs-steps span{display:block;font-size:14px;color:#5B655E;line-height:1.45}
 .gs-first{background:#F8F5EE;border:1px solid #EDE5D3;border-radius:16px;padding:12px 14px;margin:0 0 6px}
 .au-ok{background:#E3EFE1!important;color:#2F5240}.au-ok .ico{color:#2F5240}
+.ob-signin{margin:16px 0 0;font-size:15px;color:#5B655E}
 </style>
 </body>
 </html>

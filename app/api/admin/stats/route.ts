@@ -115,7 +115,8 @@ export async function GET(req: Request) {
       },
       { headers: noStore },
     );
-  } catch {
+  } catch (err) {
+    console.error("admin/stats failed:", err instanceof Error ? err.message : JSON.stringify(err));
     return NextResponse.json({ error: "Could not load insights" }, { status: 500, headers: noStore });
   }
 }
