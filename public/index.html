@@ -3665,6 +3665,9 @@ mark.kw{background:#F6E7B0;color:inherit;padding:1px 2px;border-radius:3px;box-s
 .au-dot{width:8px;height:8px;border-radius:50%;background:#385545;animation:auPulse 1.4s ease-in-out infinite}@keyframes auPulse{0%,100%{opacity:.25}50%{opacity:1}}
 .au-codebox{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}.au-codebox summary{cursor:pointer;font-size:13.5px;color:#737C75;text-align:center;list-style:none}.au-codebox summary::-webkit-details-marker{display:none}.au-codebox form{margin-top:10px}
 .au-card .au-steps li span:last-child{text-align:left}
+/* iPhone Safari: when its toolbar shrinks on scroll, cover the gap under the docked menu */
+.tabs::after{content:"";position:absolute;left:0;right:0;top:100%;height:160px;background:#FFFFFF;pointer-events:none}
+.tabs{overflow:visible!important}
 </style>
 </body>
 </html>
