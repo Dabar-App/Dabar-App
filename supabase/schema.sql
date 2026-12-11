@@ -158,7 +158,7 @@ begin
   if auth.uid() is null then raise exception 'Please sign in first'; end if;
   loop
     code := upper(substr(regexp_replace(trim(p_name), '[^A-Za-z]', '', 'g') || 'WORD', 1, 5))
-            || '-' || upper(substr(encode(gen_random_bytes(4), 'hex'), 1, 5));
+            || '-' || upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 5));
     exit when not exists (select 1 from public.groups where groups.invite_code = code);
   end loop;
   insert into public.groups (name, invite_code, created_by) values (trim(p_name), code, auth.uid()) returning * into g;
