@@ -24,6 +24,11 @@
 
 @font-face{font-family:"DM Serif Display";font-style:normal;font-weight:400;font-display:swap;src:url(fonts/dm-serif-display-latin-400-normal.woff2) format("woff2")}
 @font-face{font-family:Literata;font-style:normal;font-weight:200 900;font-display:swap;src:url(fonts/literata-latin-wght-normal.woff2) format("woff2-variations")}
+@font-face{font-family:Caveat;font-style:normal;font-weight:400;font-display:swap;src:url(fonts/caveat-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:Caveat;font-style:normal;font-weight:700;font-display:swap;src:url(fonts/caveat-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:"Special Elite";font-style:normal;font-weight:400;font-display:swap;src:url(fonts/special-elite-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Dancing Script";font-style:normal;font-weight:700;font-display:swap;src:url(fonts/dancing-script-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:"Patrick Hand";font-style:normal;font-weight:400;font-display:swap;src:url(fonts/patrick-hand-latin-400-normal.woff2) format("woff2")}
 @font-face{font-family:Inter;font-style:normal;font-weight:400;font-display:swap;src:url(fonts/inter-latin-400-normal.woff2) format("woff2")}
 @font-face{font-family:Inter;font-style:normal;font-weight:500;font-display:swap;src:url(fonts/inter-latin-500-normal.woff2) format("woff2")}
 @font-face{font-family:Inter;font-style:normal;font-weight:600;font-display:swap;src:url(fonts/inter-latin-600-normal.woff2) format("woff2")}
@@ -1467,8 +1472,14 @@ function bindMap(){
 /* ---------- JOURNAL STUDIO ---------- */
 const HLC={pink:'#F8C8D2',green:'#CBE6B4',orange:'#FFD4A3',butter:'#F1E6C9',sage:'#DCE6DC',lav:'#DFE6EB',peach:'#EAE5DC'};
 const PAPERS=[['lined','Lined'],['dots','Dotted'],['grid','Grid'],['plain','Plain']];
-const TINTS={cream:'#FFFFFF',ivory:'#F8FAF8',sage:'#F1F5F1',lav:'#F4F6F7',peach:'#F7F5F1',butter:'#F8F4EA'};
-const FONTS=[['serif','Serif'],['sans','Clean']];
+const TINTS={cream:'#FFFFFF',ivory:'#F8FAF8',sage:'#F1F5F1',lav:'#F4F6F7',peach:'#F7F5F1',butter:'#F8F4EA',blush:'#FCEFF1',mint:'#EEF7EE',sky:'#EEF4FA',lilac:'#F4EFF8',kraft:'#EADBC4'};
+const FONTS=[['serif','Serif'],['sans','Clean'],['hand','Handwritten'],['neat','Neat hand'],['type','Typewriter']];
+const HFONTS=[['serif','Classic'],['script','Script'],['hand','Handwritten'],['type','Typewriter'],['bold','Bold'],['sans','Clean']];
+const INKS={forest:'#2F5240',ink:'#2B2F2C',navy:'#2D4A6B',plum:'#6A3F6E',rose:'#B4475E',coral:'#C8644B',gold:'#9A7425',sky:'#3D7EA6'};
+const BINDS=[['spiral','Spiral'],['rings','Ring holes'],['tape','Taped'],['none','Plain']];
+const ink=k=>INKS[k]||'';
+function paperCls(e){const P=e.paper||{},H=e.hd||{};return`paper p-${P.s||'lined'} f-${e.font||'serif'} hf-${H.f||'serif'} b-${P.b||'none'} ${H.al==='center'?'hc':''}`}
+function paperVars(e){const P=e.paper||{},H=e.hd||{};return`--pt:${TINTS[P.t||'cream']};${H.c?`--hc:${ink(H.c)};`:''}${e.ink?`--ink:${ink(e.ink)};`:''}`}
 const PROMPTS=['What did God show me about Himself today?','One verse I want to carry with me this week…','Today I am grateful for…','Lord, help me to…','Something I noticed in the passage that surprised me…','Where do I need to trust God more right now?','A prayer for someone in my Discipleship / Small Group…'];
 const SO='stroke="#485747" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"';
 const STK={
@@ -1487,20 +1498,20 @@ const STK={
  bow:{w:.15,svg:`<path d="M50 50C36 30 14 32 16 48s24 14 34 2zM50 50c14-20 36-18 34-2s-24 14-34 2z" fill="#F2C9B8" ${SO}/><path d="M50 50l-12 32M50 50l12 32" fill="none" ${SO}/><circle cx="50" cy="50" r="6" fill="#F2C9B8" ${SO}/>`}
 };
 const LABELS={amen:['Amen','sage'],grateful:['Grateful','butter'],pray:['Pray','lav'],still:['Be still','sage'],answered:['Answered!','peach'],faithful:['Faithful','lav'],hope:['Hope','peach'],loved:['Loved','butter']};
-const WASHI={wsage:'sage',wlav:'lav',wpeach:'peach',wbutter:'butter'};
+const WASHI={wsage:'sage',wlav:'lav',wpeach:'peach',wbutter:'butter',wpink:'pink',wmint:'mint',wcheck:'check',wstar:'star'};
 function stkHTML(s,i,sel){
- const L=LABELS[s.k],Wt=WASHI[s.k],base=Wt?.34:L?.2:(STK[s.k]?STK[s.k].w:.15);
- const inner=Wt?`<span class="washi w-${Wt}"></span>`:L?`<span class="lbl l-${L[1]}">${L[0]}</span>`:`<svg viewBox="0 0 100 100" aria-hidden="true">${STK[s.k]?STK[s.k].svg:''}</svg>`;
+ const L=LABELS[s.k],Wt=WASHI[s.k],PH=s.k==='photo',base=PH?.42:Wt?.34:L?.2:(STK[s.k]?STK[s.k].w:.15);
+ const inner=PH?`<span class="polaroid"><img src="${s.src||''}" alt="" draggable="false"></span>`:Wt?`<span class="washi w-${Wt}"></span>`:L?`<span class="lbl l-${L[1]}">${L[0]}</span>`:`<svg viewBox="0 0 100 100" aria-hidden="true">${STK[s.k]?STK[s.k].svg:''}</svg>`;
  return`<div class="stk ${sel?'sel':''} ${L?'is-lbl':''}" data-si="${i}" style="left:calc(var(--pw) * ${s.x});top:calc(var(--pw) * ${s.y});width:calc(var(--pw) * ${(base*s.s).toFixed(3)});transform:translate(-50%,-50%) rotate(${s.r}deg)">${inner}</div>`}
 function cleanHTML(html){
  const t=document.createElement('template');t.innerHTML=html||'';
  const ok=new Set(['B','STRONG','I','EM','U','BR','DIV','P','SPAN','MARK']);
  const walk=n=>{[...n.childNodes].forEach(c=>{if(c.nodeType===3)return;if(c.nodeType!==1||!ok.has(c.tagName)){if(c.nodeType===1&&!['SCRIPT','STYLE','IFRAME','OBJECT'].includes(c.tagName)){walk(c);c.replaceWith(...c.childNodes)}else c.remove();return}
-  const hl=c.getAttribute('data-hl');[...c.attributes].forEach(a=>c.removeAttribute(a.name));if(hl&&HLC[hl])c.setAttribute('data-hl',hl);walk(c)})};
+  const hl=c.getAttribute('data-hl'),ik=c.getAttribute('data-ink');[...c.attributes].forEach(a=>c.removeAttribute(a.name));if(hl&&HLC[hl])c.setAttribute('data-hl',hl);if(ik&&INKS[ik])c.setAttribute('data-ink',ik);walk(c)})};
  walk(t.content);return t.innerHTML}
 const entryBody=e=>e.html?cleanHTML(e.html):esc(e.text||'').replace(/\n/g,'<br>');
-function miniPage(e){const paper=e.paper||{}, st=e.stickers||[];return`<div class="mini" aria-hidden="true"><div class="paper p-${paper.s||'lined'} f-${e.font||'serif'}" style="--pt:${TINTS[paper.t||'cream']};--pw:600px;width:600px"><div class="pdate">${new Date(e.at).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})}</div><div class="ptitle">${esc(e.title)}</div>${e.ref?`<div class="pref">${esc(e.ref)}</div>`:''}<div class="pbody">${entryBody(e)}</div>${st.map((s,i)=>stkHTML(s,i,false)).join('')}</div></div>`}
-function pageSnap(e){return{title:e.title,ref:e.ref,type:e.type,at:e.at,font:e.font,paper:{...e.paper},html:e.html?cleanHTML(e.html):esc(e.text||'').replace(/\n/g,'<br>'),text:e.text,stickers:(e.stickers||[]).map(x=>({...x}))}}
+function miniPage(e){const st=e.stickers||[];return`<div class="mini" aria-hidden="true"><div class="${paperCls(e)}" style="${paperVars(e)}--pw:600px;width:600px"><div class="pdate">${new Date(e.at).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})}</div><div class="ptitle">${esc(e.title)}</div>${e.ref?`<div class="pref">${esc(e.ref)}</div>`:''}<div class="pbody">${entryBody(e)}</div>${st.map((s,i)=>stkHTML(s,i,false)).join('')}</div></div>`}
+function pageSnap(e){return{title:e.title,ref:e.ref,type:e.type,at:e.at,font:e.font,ink:e.ink,hd:{...(e.hd||{})},paper:{...e.paper},html:e.html?cleanHTML(e.html):esc(e.text||'').replace(/\n/g,'<br>'),text:e.text,stickers:(e.stickers||[]).map(x=>({...x}))}}
 function syncSharedPage(e){const p=S.feed.find(x=>x.id==='jp-'+e.id);if(p){p.page=pageSnap(e);p.ref=e.ref}}
 function fitJview(){document.querySelectorAll('.jview .mini').forEach(m=>{const k=m.clientWidth/600;m.style.setProperty('--k',k);const pg=m.firstElementChild;m.style.height=Math.max(pg.scrollHeight,520)*k+'px'})}
 function sizeMinis(){document.querySelectorAll('.mini').forEach(m=>{const w=m.clientWidth;if(w)m.style.setProperty('--k',(w/600).toFixed(4))})}
@@ -1540,18 +1551,22 @@ function closeEditor(){if(!JE)return;jeSave(true);const e=JE;if(e._new&&e._tpl!=
 function jeToolbar(){
  if(jeTab==='write')return`<div class="tgrp"><button class="tb" data-keep data-act="je-cmd" data-c="bold" aria-label="Bold"><b>B</b></button><button class="tb" data-keep data-act="je-cmd" data-c="italic" aria-label="Italic"><i class="serif" style="font-size:19px">I</i></button><button class="tb" data-keep data-act="je-cmd" data-c="underline" aria-label="Underline"><u>U</u></button></div>
   <div class="tgrp"><span class="tl">Highlight</span>${Object.keys(HLC).map(k=>`<button class="tb hlb" data-keep data-act="je-hl" data-k="${k}" aria-label="Highlight ${k}"><span style="background:${HLC[k]}"></span></button>`).join('')}<button class="tb" data-keep data-act="je-hl" data-k="" aria-label="Remove highlight">${ic('x')}</button></div>
-  <div class="tgrp"><span class="tl">Font</span>${FONTS.map(([k,n])=>`<button class="tb txt f-${k} ${JE.font===k?'on':''}" data-act="je-font" data-f="${k}">${n}</button>`).join('')}</div>
+  <div class="tgrp"><span class="tl">Pen</span>${Object.entries(INKS).map(([k,v])=>`<button class="tb inkb" data-keep data-act="je-ink" data-k="${k}" aria-label="Pen colour ${k}"><span style="background:${v}"></span></button>`).join('')}</div>
   <div class="tgrp"><button class="tb txt" data-keep data-act="je-prompt">${ic('spark')} Prompt</button></div>`;
- if(jeTab==='paper')return`<div class="tgrp"><span class="tl">Paper</span>${PAPERS.map(([k,n])=>`<button class="tb pap p-${k} ${JE.paper.s===k?'on':''}" data-act="je-paper" data-p="${k}" aria-label="${n} paper" style="--pt:${TINTS[JE.paper.t]}"><span>${n}</span></button>`).join('')}</div><div class="tgrp"><span class="tl">Color</span>${Object.entries(TINTS).map(([k,v])=>`<button class="tb tint ${JE.paper.t===k?'on':''}" data-act="je-tint" data-t="${k}" aria-label="${k} paper"><span style="background:${v}"></span></button>`).join('')}</div>`;
- return`<div class="sheetst">${Object.keys(STK).map(k=>`<button class="tb st" data-act="je-add" data-k="${k}" aria-label="Add ${k} sticker"><svg viewBox="0 0 100 100">${STK[k].svg}</svg></button>`).join('')}</div>
+ if(jeTab==='style'){const H=JE.hd||{};return`<div class="tgrp"><span class="tl">Title font</span>${HFONTS.map(([k,n])=>`<button class="tb txt hfb hf-${k} ${(H.f||'serif')===k?'on':''}" data-act="je-hf" data-f="${k}">${n}</button>`).join('')}</div>
+  <div class="tgrp"><span class="tl">Title colour</span>${Object.entries(INKS).map(([k,v])=>`<button class="tb tint ${(H.c||'forest')===k?'on':''}" data-act="je-hc" data-c="${k}" aria-label="Title colour ${k}"><span style="background:${v}"></span></button>`).join('')}<button class="tb txt ${H.al==='center'?'on':''}" data-act="je-hal">${H.al==='center'?'Centred':'Centre title'}</button></div>
+  <div class="tgrp"><span class="tl">Writing</span>${FONTS.map(([k,n])=>`<button class="tb txt f-${k} ${JE.font===k?'on':''}" data-act="je-font" data-f="${k}">${n}</button>`).join('')}</div>
+  <div class="tgrp"><span class="tl">Ink</span>${Object.entries(INKS).map(([k,v])=>`<button class="tb tint ${(JE.ink||'ink')===k?'on':''}" data-act="je-bink" data-c="${k}" aria-label="Writing colour ${k}"><span style="background:${v}"></span></button>`).join('')}</div>`}
+ if(jeTab==='paper')return`<div class="tgrp"><span class="tl">Paper</span>${PAPERS.map(([k,n])=>`<button class="tb pap p-${k} ${JE.paper.s===k?'on':''}" data-act="je-paper" data-p="${k}" aria-label="${n} paper" style="--pt:${TINTS[JE.paper.t]}"><span>${n}</span></button>`).join('')}</div><div class="tgrp"><span class="tl">Colour</span>${Object.entries(TINTS).map(([k,v])=>`<button class="tb tint ${JE.paper.t===k?'on':''}" data-act="je-tint" data-t="${k}" aria-label="${k} paper"><span style="background:${v}"></span></button>`).join('')}</div><div class="tgrp"><span class="tl">Notebook</span>${BINDS.map(([k,n])=>`<button class="tb txt ${(JE.paper.b||'none')===k?'on':''}" data-act="je-bind" data-b="${k}">${n}</button>`).join('')}</div>`;
+ return`<div class="sheetst"><label class="tb txt" for="je-photo" style="cursor:pointer">${ic('plus')} Add a photo</label><input type="file" id="je-photo" accept="image/*" hidden><span class="tiny muted" style="align-self:center">Drag to move · tap to resize or rotate</span></div><div class="sheetst">${Object.keys(STK).map(k=>`<button class="tb st" data-act="je-add" data-k="${k}" aria-label="Add ${k} sticker"><svg viewBox="0 0 100 100">${STK[k].svg}</svg></button>`).join('')}</div>
   <div class="sheetst">${Object.entries(LABELS).map(([k,[n,c]])=>`<button class="tb st lblb" data-act="je-add" data-k="${k}"><span class="lbl l-${c}">${n}</span></button>`).join('')}${Object.entries(WASHI).map(([k,c])=>`<button class="tb st" data-act="je-add" data-k="${k}" aria-label="Washi tape ${c}"><span class="washi w-${c}" style="width:52px"></span></button>`).join('')}</div>`;
 }
 function renderEditor(){
  const e=JE,ro=e.id.startsWith('refl-'),selBar=jeSel>=0&&e.stickers[jeSel];
  $('#jed').innerHTML=`<header class="jed-top"><button class="btn sm ghost" data-act="je-close">${ic('left')} Journal</button><span class="tiny muted" id="je-status">${e.shared?ic('users')+' Shared with your Discipleship / Small Group':ic('lock')+' Private · saves as you write'}</span><span class="row" style="gap:6px">${S.user.mode==='group'&&!ro?(e.shared?`<button class="btn sm soft" data-act="je-unshare" style="color:var(--deep-lav)">${ic('users')} Shared · make private</button>`:`<button class="btn sm ghost" data-act="je-share">${ic('users')} Share</button>`):''}${!e._new&&!ro?`<button class="icon-btn" data-act="je-del" aria-label="Delete page">${ic('trash')}</button>`:''}<button class="btn sm" data-act="je-close">${ic('check')} Done</button></span></header>
- <div class="jtabs seg" role="tablist" aria-label="Journal tools">${[['write','Write','pen'],['paper','Paper','bookmark']].map(([k,n,i])=>`<button role="tab" aria-selected="${jeTab===k}" data-act="je-tab" data-t="${k}">${ic(i)} ${n}</button>`).join('')}</div>
+ <div class="jtabs seg" role="tablist" aria-label="Journal tools">${[['write','Write','pen'],['style','Style','spark'],['paper','Paper','bookmark'],['stk','Scrapbook','heart']].map(([k,n,i])=>`<button role="tab" aria-selected="${jeTab===k}" data-act="je-tab" data-t="${k}">${ic(i)} ${n}</button>`).join('')}</div>
  <div class="jtool">${jeToolbar()}</div>
- <div class="jscroll" id="jscroll"><div class="paper p-${e.paper.s} f-${e.font}" id="jpage" style="--pt:${TINTS[e.paper.t]}">
+ <div class="jscroll" id="jscroll"><div class="${paperCls(e)}" id="jpage" style="${paperVars(e)}">
   <div class="pdate">${new Date(e.at).toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric',year:'numeric'})}</div>
   <input id="je-ttl" class="ptitle" value="${esc(e.title)}" placeholder="Give this page a title" aria-label="Title" ${ro?'readonly':''}>
   <div class="pmeta"><select id="je-type" aria-label="Kind of entry" ${ro?'disabled':''}>${Object.entries(JT).filter(([k])=>ro||k!=='reflection').map(([k,v])=>`<option value="${k}" ${e.type===k?'selected':''}>${v[0]}</option>`).join('')}</select><input id="je-ref" class="pref" value="${esc(e.ref)}" placeholder="Scripture reference (optional)" aria-label="Scripture reference" ${ro?'readonly':''}></div>
@@ -1573,6 +1588,19 @@ function bindEditor(){
  const end=()=>{if(!drag)return;const i=drag.i;drag=null;jeSave(true);if(jeSel!==i){jeSel=i;jeSave(true);renderEditor()}else save()};
  p.addEventListener('pointerup',end);p.addEventListener('pointercancel',end);
 }
+function jeInk(k){const b=$('#je-body'),sel=getSelection();if(!b||!b.isContentEditable)return;
+ if(!sel.rangeCount||sel.isCollapsed||!b.contains(sel.anchorNode)){toast('Select some words first, then choose a pen colour');return}
+ document.execCommand('styleWithCSS',false,true);document.execCommand('foreColor',false,INKS[k]);document.execCommand('styleWithCSS',false,false);
+ const RGB=Object.fromEntries(Object.entries(INKS).map(([kk,v])=>[hexRgb(v),kk]));
+ b.querySelectorAll('[style]').forEach(el=>{const c=el.style.color,key=RGB[c],bg=el.style.backgroundColor,hk=HLRGB[bg];if(c){el.style.color='';if(key)el.setAttribute('data-ink',key)}if(bg){el.style.backgroundColor='';if(hk)el.setAttribute('data-hl',hk)}if(!el.getAttribute('style'))el.removeAttribute('style')});
+ b.querySelectorAll('font[color]').forEach(f=>{const sp=document.createElement('span');const key=Object.entries(INKS).find(([,v])=>v.toLowerCase()===f.getAttribute('color').toLowerCase());if(key)sp.setAttribute('data-ink',key[0]);sp.append(...f.childNodes);f.replaceWith(sp)});
+ sel.removeAllRanges();jeSave(true)}
+document.addEventListener('change',e=>{const t=e.target;if(t.id!=='je-photo'||!t.files||!t.files[0]||!JE)return;const f=t.files[0];
+ if((JE.stickers||[]).filter(x=>x.k==='photo').length>=4){toast('Up to 4 photos per page');return}
+ const url=URL.createObjectURL(f),img=new Image();img.onload=()=>{const M=480,sc=Math.min(1,M/Math.max(img.naturalWidth,img.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(img.naturalWidth*sc);c.height=Math.round(img.naturalHeight*sc);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);
+  jeSave(true);const pg=$('#jpage'),bd=$('#je-body'),pw=pg.clientWidth,end=bd?bd.offsetTop+Math.max(60,bd.scrollHeight):pw*.6,y=Math.max(.35,(end+pw*.25)/pw);
+  JE.stickers.push({k:'photo',src:c.toDataURL('image/jpeg',0.8),x:.5,y:+y.toFixed(3),s:1,r:Math.round((Math.random()-.5)*10)});jeSel=JE.stickers.length-1;save();renderEditor();toast('Photo added. Drag it where you like.')};
+ img.onerror=()=>{URL.revokeObjectURL(url);toast('That photo could not be opened')};img.src=url});
 function jeHighlight(k){
  const b=$('#je-body'),sel=getSelection();if(!b||!b.isContentEditable)return;
  if(!sel.rangeCount||sel.isCollapsed||!b.contains(sel.anchorNode)){toast('Select some words first, then choose a highlighter');return}
@@ -2540,6 +2568,12 @@ document.addEventListener('click',e=>{
  case 'je-cmd':document.execCommand(d.c);jeSave();break;
  case 'je-hl':jeHighlight(d.k);break;
  case 'je-font':jeSave(true);JE.font=d.f;save();renderEditor();break;
+ case 'je-hf':jeSave(true);JE.hd=Object.assign({},JE.hd,{f:d.f});save();renderEditor();break;
+ case 'je-hc':jeSave(true);JE.hd=Object.assign({},JE.hd,{c:d.c});save();renderEditor();break;
+ case 'je-hal':jeSave(true);JE.hd=Object.assign({},JE.hd,{al:(JE.hd||{}).al==='center'?'':'center'});save();renderEditor();break;
+ case 'je-bink':jeSave(true);JE.ink=d.c;save();renderEditor();break;
+ case 'je-bind':jeSave(true);JE.paper.b=d.b;save();renderEditor();break;
+ case 'je-ink':jeInk(d.k);break;
  case 'je-paper':jeSave(true);JE.paper.s=d.p;save();renderEditor();break;
  case 'je-tint':jeSave(true);JE.paper.t=d.t;save();renderEditor();break;
  case 'je-prompt':{const b=$('#je-body');if(!b||!b.isContentEditable)break;const pr=PROMPTS[Math.floor(Math.random()*PROMPTS.length)];b.focus();if(!b.contains(getSelection().anchorNode)){const r=document.createRange();r.selectNodeContents(b);r.collapse(false);const sl=getSelection();sl.removeAllRanges();sl.addRange(r)}document.execCommand('insertHTML',false,(b.innerText.trim()?'<br>':'')+'<i>'+esc(pr)+'</i><br>');jeSave();break}
@@ -3647,12 +3681,11 @@ textarea:focus,input:focus{outline:2px solid #A8B9A8;outline-offset:1px}
 .g-band h1,.p-band h1,.g-band .kicker,.p-band .kicker{color:var(--ink)!important}
 .gs-our{border:1px solid var(--line)!important;border-radius:12px!important}
 .ws-head .wrap{padding-top:clamp(20px,3vw,36px)!important}
-.paper .stk,.paper .washi,.washi-s,.mini .stk,.fl-sticker{display:none!important}
+.washi-s,.fl-sticker{display:none!important}
 .pbody [data-hl=butter]{background:linear-gradient(transparent 14%,#F1E6C9 14% 88%,transparent 88%)!important}
 .pbody [data-hl=sage]{background:linear-gradient(transparent 14%,#DCE6DC 14% 88%,transparent 88%)!important}
 .pbody [data-hl=lav]{background:linear-gradient(transparent 14%,#DFE6EB 14% 88%,transparent 88%)!important}
 .pbody [data-hl=peach]{background:linear-gradient(transparent 14%,#EAE5DC 14% 88%,transparent 88%)!important}
-.f-hand .pbody,.f-hand .ptitle,.f-hand{font-family:var(--sans)!important;font-size:17px!important;font-weight:400!important}
 .side-plan{background:#F8FAF8!important;border:1px solid var(--line);border-radius:12px!important}
 .side-plan b{font-family:var(--display)!important;font-weight:400!important;color:#253D30!important}
 .wsp{background:#F8FAF8!important;border-radius:10px!important;font-family:var(--scripture)!important;font-weight:400!important}
@@ -3956,6 +3989,44 @@ details.gs-deep-cta summary{cursor:pointer;list-style:none}details.gs-deep-cta s
 .pf-cam{position:absolute;right:-2px;bottom:-2px;width:26px;height:26px;border-radius:50%;background:#2F5240;color:#fff;display:grid;place-items:center;border:2px solid #fff}.pf-cam .ico{width:13px;height:13px}
 .av.ph{border-radius:50%!important}
 .xr-src{display:flex;flex-direction:column;gap:2px;margin:0 0 8px;padding:8px 10px;background:#F4F7F3;border-left:3px solid #3F6B4E;border-radius:0 10px 10px 0}.xr-tag{font:700 12.5px Inter,sans-serif;color:#2F5240;text-transform:none}.xr-q{font-size:14.5px;color:#4A554D;font-style:italic;line-height:1.4}
+
+/* ---- notebook & scrapbook ---- */
+.paper .ptitle{color:var(--hc,#485747)}.paper.hc .ptitle{text-align:center}
+.paper.hf-script .ptitle{font-family:"Dancing Script",cursive;font-weight:700;font-size:44px;line-height:1.1}
+.paper.hf-hand .ptitle{font-family:Caveat,cursive;font-weight:700;font-size:46px;line-height:1}
+.paper.hf-type .ptitle{font-family:"Special Elite",monospace;font-weight:400;font-size:30px;letter-spacing:.02em}
+.paper.hf-bold .ptitle{font-family:"DM Serif Display",var(--serif);font-weight:400;font-size:40px}
+.paper.hf-sans .ptitle{font-family:var(--sans);font-weight:700;font-size:30px;letter-spacing:-.01em}
+.paper .pbody{color:var(--ink,#3b4039)}
+.paper.f-hand .pbody{font-family:Caveat,cursive;font-size:29px}
+.paper.f-neat .pbody{font-family:"Patrick Hand",cursive;font-size:24px}
+.paper.f-type .pbody{font-family:"Special Elite",monospace;font-size:19px}
+.pbody [data-ink=forest]{color:#2F5240}.pbody [data-ink=ink]{color:#2B2F2C}.pbody [data-ink=navy]{color:#2D4A6B}.pbody [data-ink=plum]{color:#6A3F6E}.pbody [data-ink=rose]{color:#B4475E}.pbody [data-ink=coral]{color:#C8644B}.pbody [data-ink=gold]{color:#9A7425}.pbody [data-ink=sky]{color:#3D7EA6}
+.tb.hfb.hf-script{font-family:"Dancing Script",cursive;font-size:19px}.tb.hfb.hf-hand,.tb.f-hand{font-family:Caveat,cursive;font-size:21px}.tb.hfb.hf-type,.tb.f-type{font-family:"Special Elite",monospace}.tb.hfb.hf-bold{font-family:"DM Serif Display",serif;font-size:17px}.tb.hfb.hf-serif{font-family:var(--serif);font-size:16px}.tb.f-neat{font-family:"Patrick Hand",cursive;font-size:18px}
+.inkb span{width:16px;height:16px;border-radius:50%;display:block;box-shadow:0 0 0 2px #fff,0 0 0 3px rgba(0,0,0,.12)}
+/* bindings */
+.paper.b-spiral{padding-left:72px}.paper.b-spiral::before{left:56px}
+.paper.b-spiral::after{content:"";position:absolute;left:12px;top:22px;bottom:22px;width:30px;background:radial-gradient(circle at 21px 13px,#e9e4d8 0 6px,transparent 6.5px) 0 0/30px 34px,repeating-linear-gradient(transparent 0 7px,transparent 7px 34px);pointer-events:none}
+.paper.b-spiral>.pdate::before{content:"";position:absolute;left:4px;top:16px;bottom:16px;width:26px;background:repeating-linear-gradient(transparent 0 6px,#9aa39a 6px 9px,#c9cfc8 9px 11px,transparent 11px 34px);border-radius:3px;mask:linear-gradient(90deg,#000 70%,transparent);pointer-events:none}
+.paper.b-rings{padding-left:70px}.paper.b-rings::before{left:56px}
+.paper.b-rings::after{content:"";position:absolute;left:16px;top:60px;bottom:60px;width:20px;background:radial-gradient(circle,#d9d4c7 0 7px,rgba(0,0,0,.08) 7.5px 8.5px,transparent 9px) center 0/20px 33% repeat-y;pointer-events:none}
+.paper.b-tape::after{content:"";position:absolute;top:-6px;left:50%;width:140px;height:30px;transform:translateX(-50%) rotate(-3deg);background:#f3cfbf repeating-linear-gradient(90deg,transparent 0 10px,rgba(255,255,255,.4) 10px 14px);opacity:.85;pointer-events:none}
+.paper.b-spiral.p-plain,.paper.b-spiral.p-grid,.paper.b-spiral.p-dots{padding-left:64px}.paper.b-rings.p-plain,.paper.b-rings.p-grid,.paper.b-rings.p-dots{padding-left:62px}
+.paper{box-shadow:inset -10px 0 18px -14px rgba(72,87,71,.25)}
+/* scrapbook */
+.polaroid{display:block;background:#fff;padding:6% 6% 22%;box-shadow:0 6px 14px rgba(40,50,40,.22);border-radius:2px}.polaroid img{display:block;width:100%;height:auto;pointer-events:none}
+.w-pink{background:#F8C8D2 repeating-linear-gradient(45deg,transparent 0 8px,rgba(255,255,255,.5) 8px 12px)}
+.w-mint{background:#CBE6B4 radial-gradient(rgba(255,255,255,.75) 2px,transparent 2.5px) 0 0/12px 12px}
+.w-check{background:#F3D9A4 linear-gradient(90deg,rgba(255,255,255,.45) 50%,transparent 50%) 0 0/14px 14px,linear-gradient(rgba(255,255,255,.45) 50%,transparent 50%) 0 0/14px 14px}
+.w-star{background:#DDE6F2 radial-gradient(#F6E3A1 2.5px,transparent 3px) 0 0/14px 14px}
+.jtabs{grid-template-columns:repeat(4,1fr)!important}.jtabs button{font-size:13.5px}
+#jpage input,#jpage select{background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important;padding-left:0!important}
+#jpage .ptitle,.mini .ptitle{font-family:inherit}
+.paper.hf-serif .ptitle{font-family:var(--serif)!important}.paper.hf-script .ptitle{font-family:"Dancing Script",cursive!important}.paper.hf-hand .ptitle{font-family:Caveat,cursive!important}.paper.hf-type .ptitle{font-family:"Special Elite",monospace!important}.paper.hf-bold .ptitle{font-family:"DM Serif Display",serif!important}.paper.hf-sans .ptitle{font-family:var(--sans)!important}
+.paper.f-hand .pbody{font-family:Caveat,cursive!important}.paper.f-neat .pbody{font-family:"Patrick Hand",cursive!important}.paper.f-type .pbody{font-family:"Special Elite",monospace!important}
+.paper.b-spiral::after{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='34' height='34'%3E%3Ccircle cx='24' cy='17' r='5' fill='%23e4ded1' stroke='%23c8c1b2'/%3E%3Cpath d='M2 12 C10 6 24 8 26 17' fill='none' stroke='%238f978e' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E") 0 0/34px 34px repeat-y!important;width:34px!important;left:8px!important}
+.paper.b-spiral>.pdate::before{display:none}
+@media(max-width:560px){.paper.hf-script .ptitle{font-size:32px!important}.paper.hf-hand .ptitle{font-size:36px!important}.paper.hf-bold .ptitle{font-size:30px!important}.paper.hf-type .ptitle{font-size:24px!important}}
 </style>
 </body>
 </html>
