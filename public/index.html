@@ -2575,11 +2575,13 @@ async function cloudBoot(){
  try{
   const r=await withTimeout(fetch('/api/config',{cache:'no-store'}),5000);if(!r.ok)return;
   const j=await r.json();if(!j||!j.accounts||!j.url||!j.anonKey)return;
+  const H=location.hash||'';CL.linkErr=/error_description=/.test(H)?(/expired|invalid/i.test(decodeURIComponent(H))?'That sign-in link has expired or was already used. Please ask for a new one.':'That sign-in link didn\'t work. Please ask for a new one.'):'';CL.fromLink=/access_token=/.test(H);
   if(!window.supabase)await withTimeout(loadScript('vendor/supabase.js'),10000);
-  CL.sb=window.supabase.createClient(j.url,j.anonKey,{auth:{persistSession:true,autoRefreshToken:true,storageKey:'dabar-auth'}});
+  CL.sb=window.supabase.createClient(j.url,j.anonKey,{auth:{persistSession:true,autoRefreshToken:true,storageKey:'dabar-auth',detectSessionInUrl:true,flowType:'implicit'}});
   CL.on=true;
   const {data}=await CL.sb.auth.getSession();
-  if(data&&data.session)await cloudAfterLogin(data.session);
+  if(CL.fromLink||CL.linkErr){try{history.replaceState(null,'',location.pathname+location.search+'#home')}catch(e){}}
+  if(data&&data.session){await cloudAfterLogin(data.session);if(CL.fromLink)CL.justLinked=true}
   else{if(!S.user.onboarded)S=cleanState({user:{onboarded:false}});cloudRecordOpen()}
  }catch(e){CL.on=!!CL.sb}
 }
@@ -2615,6 +2617,7 @@ function cloudQueue(){if(!CL.user)return;clearTimeout(pushT);pushT=setTimeout(cl
 function cloudPush(){if(!CL.user)return Promise.resolve();clearTimeout(pushT);
  return CL.sb.from('user_state').upsert({user_id:CL.user.id,data:S,updated_at:new Date().toISOString()}).then(({error})=>{if(error)console.warn('sync',error.message)},()=>{})}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&CL.user)cloudPush()});
+window.addEventListener('storage',async e=>{if(e.key!=='dabar-auth'||!CL.on||CL.user||!e.newValue)return;try{const {data}=await CL.sb.auth.getSession();if(data&&data.session){const after=CL.auth.after;await cloudAfterLogin(data.session);render(true);if(after==='ob'){ob.step=3;ob.mode='group';ob.name=S.user.name;$('#ob').hidden=false;renderOb()}else if(!S.user.onboarded){openOb();ob.step=2;ob.name=S.user.name;renderOb()}else{$('#ob').hidden=true;toast('Signed in. Welcome, '+(S.user.name||'friend')+'!')}}}catch(er){}});
 async function cloudCheckAdmin(){try{const {data}=await CL.sb.auth.getSession();const tok=data&&data.session&&data.session.access_token;if(!tok)return;
  const r=await fetch('/api/admin/stats',{headers:{Authorization:'Bearer '+tok},cache:'no-store'});if(r.ok){CL.admin=true;CL.stats=await r.json();if(route()==='admin')render(true)}}catch(e){}}
 const MCOL=['lav','peach','butter','euc','sage'];
@@ -2661,7 +2664,7 @@ function renderAuth(){const A=CL.auth,logo=`<div class="lg-authwrap"><img src="i
   <p class="tiny muted" style="margin:14px 0 0">No password needed: we'll email you a 6-digit code each time you sign in.</p><p class="tiny muted" style="margin:6px 0 0">Need help? ${mailLink('Help signing in')}</p>
   <button class="link au-later" data-act="au-close">Not now, keep reading without an account</button>
   <div class="au-priv">${ic('lock')}<span>Your journal, notes and highlights are private to you. What you share in a Discipleship / Small Group is seen only by its members. We use your email only to sign you in.</span></div>`;
- else h=`${logo}<h1 class="au-h">Check your email</h1><p class="lead" style="margin:0 0 16px">We sent a 6-digit code to <b>${esc(A.email)}</b>. It may take a minute, and could be in your spam folder.</p>
+ else h=`${logo}<h1 class="au-h">Check your email</h1><p class="lead" style="margin:0 0 16px">We sent an email to <b>${esc(A.email)}</b>. <b>Tap the link</b> in it to sign in, or enter the 6-digit code below if your email shows one. It may take a minute, and could be in your spam folder.</p>
   <form data-auth="code"><label class="f" for="au-code">Your code</label><input type="text" id="au-code" required inputmode="numeric" autocomplete="one-time-code" maxlength="10" pattern="[0-9 ]*" class="au-code" placeholder="123456">${err}
   <button class="btn" style="margin-top:16px;width:100%" type="submit" ${A.busy?'disabled':''}>${A.busy?'Checking…':'Continue'}</button></form>
   <div class="row between" style="margin-top:14px"><button class="link" data-act="au-back">Use a different email</button><button class="link" data-act="au-resend">Send a new code</button></div><p class="tiny muted" style="margin:14px 0 0;text-align:center">No code after a few minutes? Check spam, or email ${mailLink('Help signing in')}</p>`;
@@ -2670,7 +2673,7 @@ async function authSend(){const A=CL.auth;A.err='';
  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(A.email)){A.err='Please enter a valid email address.';renderAuth();return}
  if(A.mode==='new'&&!A.name.trim()){A.err='Please tell us your first name.';renderAuth();return}
  A.busy=true;renderAuth();
- const {error}=await CL.sb.auth.signInWithOtp({email:A.email,options:{shouldCreateUser:A.mode==='new',data:A.mode==='new'?{name:A.name.trim()}:undefined}});
+ const {error}=await CL.sb.auth.signInWithOtp({email:A.email,options:{shouldCreateUser:A.mode==='new',data:A.mode==='new'?{name:A.name.trim()}:undefined,emailRedirectTo:location.origin+location.pathname}});
  A.busy=false;
  if(error){A.err=/signup|not allowed|not found/i.test(error.message)?'We couldn\'t find an account with that email. Tap "I\'m new" to create one.':errMsg(error);renderAuth();return}
  A.step='code';A.resendAt=Date.now()+60000;renderAuth()}
@@ -2788,7 +2791,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#sheetWrap').hi
 window.addEventListener('hashchange',()=>{if(JE)closeEditor();if(route()!=='bible')sel=new Set();if(!$('#sheetWrap').hidden)closeSheet();render()});
 
 cloudBoot().finally(()=>{render();
-setTimeout(()=>{const s=$('#splash');s.style.opacity=0;setTimeout(()=>s.remove(),500);if(!S.user.onboarded){openOb();if(CL.user){ob.step=2;ob.name=S.user.name;renderOb()}}},650)});
+setTimeout(()=>{const s=$('#splash');s.style.opacity=0;setTimeout(()=>s.remove(),500);if(CL.linkErr){toast(CL.linkErr);openAuth('new')}else if(!S.user.onboarded){openOb();if(CL.user){ob.step=2;ob.name=S.user.name;renderOb()}}else if(CL.justLinked)toast('Welcome, '+(S.user.name||'friend')+'. You\'re signed in.')},650)});
 }
 </script>
 <style>
