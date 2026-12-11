@@ -2,7 +2,7 @@
    Pages: network first (so updates arrive), falling back to the saved copy offline.
    Bible text, data, fonts and images: served from the saved copy, refreshed in the background.
    Never caches /api/ (accounts, insights) or other websites. */
-const VERSION = 'dabar-v2';
+const VERSION = 'dabar-v3';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/apple-touch-icon.png', './img/hero.jpg', './img/logo.webp'];
 
 self.addEventListener('install', (e) => {

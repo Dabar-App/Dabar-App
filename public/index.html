@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#FFFFFF">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Dabar">
+<meta name="apple-mobile-web-app-title" content="Dabar Study Bible">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
@@ -2732,7 +2732,7 @@ function insHow(){
  if(INS.inApp)body=`<p>Apps like Messenger and Instagram open links in their own browser, which can't add apps to your home screen.</p><ol class="ins-steps">${step(1,'Tap the <b>⋯</b> menu (top or bottom corner).')}${step(2,`Choose <b>Open in ${INS.ios?'Safari':'Chrome'}</b> (or "Open in browser").`)}${step(3,'You\'ll see the "Get the Dabar app" banner there. Tap it.')}</ol><button class="btn soft" data-act="ins-copy" style="width:100%;margin-top:6px">${ic('copy')} Copy the link instead</button>`;
  else if(INS.ios)body=`<ol class="ins-steps">${step(1,`Tap the <b>Share</b> button ${share} in Safari's toolbar.`)}${step(2,'Scroll down and tap <b>Add to Home Screen</b>.')}${step(3,'Tap <b>Add</b>. Dabar appears on your home screen like any other app.')}</ol>`;
  else body=`<ol class="ins-steps">${step(1,'Tap the <b>⋮</b> menu at the top right of your browser.')}${step(2,'Tap <b>Install app</b> or <b>Add to Home screen</b>.')}${step(3,'Tap <b>Install</b>. Dabar appears on your home screen like any other app.')}</ol>`;
- sheet('Add Dabar to your home screen',`<div class="ins-hero"><img src="icons/icon-192.png" alt="" width="64" height="64"><div><b>Dabar</b><span class="small muted">Opens full screen, like an app. Free.</span></div></div>${body}`)}
+ sheet('Add Dabar to your home screen',`<div class="ins-hero"><img src="icons/icon-192.png" alt="" width="64" height="64"><div><b>Dabar Study Bible</b><span class="small muted">Opens full screen, like an app. Free.</span></div></div>${body}`)}
 function insGo(){if(INS.prompt&&!INS.inApp){const p=INS.prompt;INS.prompt=null;p.prompt();p.userChoice.then(c=>{if(c&&c.outcome==='accepted')toast('Adding Dabar to your home screen…');insBar()}).catch(()=>insBar())}else insHow()}
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();INS.prompt=e;insBar()});
 window.addEventListener('appinstalled',()=>{INS.prompt=null;insBar();toast('Dabar is on your home screen')});
@@ -3650,6 +3650,9 @@ mark.kw{background:#F6E7B0;color:inherit;padding:1px 2px;border-radius:3px;box-s
 .gate{max-width:520px;margin:10px auto;text-align:center;border:1px solid var(--line);border-radius:16px;padding:28px 20px;background:#fff}.gate h2{margin:10px 0 6px;font-size:26px}.gate p{color:#4b554e;margin:0 0 16px;line-height:1.55}
 .gate-ic{display:inline-grid;place-items:center;width:46px;height:46px;border-radius:50%;background:#EEF2EE;color:#385545}.gate-ic .ico{width:20px;height:20px}
 .au-later{display:block;margin:12px auto 0;color:#385545;font-weight:600}
+/* Bottom menu: docked to the bottom edge, full width (standard app tab bar) */
+.tabs{left:0!important;right:0!important;bottom:0!important;border:0!important;border-top:1px solid var(--line)!important;border-radius:0!important;box-shadow:0 -6px 18px -14px rgba(37,61,48,.25)!important;background:#FFFFFF!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;padding:6px 6px calc(6px + env(safe-area-inset-bottom))!important}
+@media(max-width:900px){main{padding-bottom:calc(92px + env(safe-area-inset-bottom))!important}}
 </style>
 </body>
 </html>
