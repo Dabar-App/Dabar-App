@@ -26,12 +26,16 @@ export async function GET(req: Request) {
   if (!adminEmails().includes(email)) return NextResponse.json({ error: "Not an admin" }, { status: 403, headers: noStore });
 
   const now = Date.now();
+  const problems: string[] = [];
   const iso = (ms: number) => new Date(ms).toISOString();
   const count = async (table: string, col?: string, since?: number) => {
     let q = db.from(table).select("*", { count: "exact", head: true });
     if (col && since) q = q.gte(col, iso(since));
     const { count: n, error } = await q;
-    if (error) throw error;
+    if (error) {
+      problems.push(`${table}${col ? "." + col : ""} (${error.code || error.message || "missing?"})`);
+      return 0;
+    }
     return n ?? 0;
   };
 
@@ -57,7 +61,10 @@ export async function GET(req: Request) {
         .gte("opened_at", iso(since))
         .order("opened_at", { ascending: true })
         .limit(50000);
-      if (error) throw error;
+      if (error) {
+        problems.push(`app_opens (${error.code || error.message || "missing?"})`);
+        return [];
+      }
       return data || [];
     };
     const opens30 = await opensSince(now - 30 * DAY);
@@ -88,7 +95,7 @@ export async function GET(req: Request) {
       .gte("created_at", iso(now - 30 * DAY))
       .order("created_at", { ascending: true })
       .limit(10000);
-    if (e1) throw e1;
+    if (e1) problems.push("profiles.created_at (" + (e1.code || "?") + ")");
     const perDay: Record<string, number> = {};
     for (let i = 29; i >= 0; i--) perDay[iso(now - i * DAY).slice(0, 10)] = 0;
     for (const r of recentRows || []) {
@@ -102,8 +109,9 @@ export async function GET(req: Request) {
       .select("name,email,created_at,last_seen_at")
       .order("created_at", { ascending: false })
       .limit(20);
-    if (e2) throw e2;
+    if (e2) problems.push("profiles latest (" + (e2.code || "?") + ")");
 
+    if (problems.length) console.error("admin/stats: some parts could not load:", problems.join(", "));
     return NextResponse.json(
       {
         asOf: iso(now),
@@ -112,6 +120,7 @@ export async function GET(req: Request) {
         visits,
         signupsPerDay: Object.entries(perDay).map(([date, n]) => ({ date, n })),
         latest: latest || [],
+        problems,
       },
       { headers: noStore },
     );

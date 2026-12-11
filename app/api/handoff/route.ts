@@ -47,18 +47,22 @@ export async function POST(req: Request) {
     if (!user || !rt || rt.length > 512) return out({ error: "Sign in first" }, 401);
     await db.from("auth_handoff").delete().lt("created_at", since);
     const { error } = await db.from("auth_handoff").insert({ nonce, user_id: user.id, refresh_token: rt });
-    if (error) return out({ error: "Already used" }, 409);
+    if (error) {
+      console.error("handoff store failed:", error.code || "", error.message || "", error.hint || "");
+      return out({ error: "Could not store" }, error.code === "23505" ? 409 : 500);
+    }
     return out({ ok: true });
   }
 
   if (action === "claim") {
-    const { data: row } = await db
+    const { data: row, error: claimErr } = await db
       .from("auth_handoff")
       .select("refresh_token")
       .eq("nonce", nonce)
       .eq("claimed", false)
       .gte("created_at", since)
       .maybeSingle();
+    if (claimErr) console.error("handoff claim failed:", claimErr.code || "", claimErr.message || "");
     if (!row?.refresh_token) return out({ pending: true });
     // Claim it only if nobody else did in the meantime.
     const { data: won } = await db
