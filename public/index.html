@@ -1233,6 +1233,7 @@ const STARTS=[
 ];
 const SHORT=[7,31,49,58];
 const readCount=b=>{let n=0;const c=(S.read||{});for(const k in c)if(k.startsWith(b+'.'))n++;return n};
+const VHL=['pink','green','orange','butter','sage','lav','peach'];
 const isRead=(b,c)=>!!(S.read&&S.read[b+'.'+c]);const isStudied=(b,c)=>!!(S.fin&&S.fin[b+'.'+c]);const studiedN=()=>Object.keys(S.fin||{}).length;const studiedIn=b=>Object.keys(S.fin||{}).filter(k=>+k.split('.')[0]===b).length;
 function firstUnread(b){const n=BOV[b][1][BOV[b][1].length-1][1];for(let c=1;c<=n;c++)if(!isRead(b,c))return c-1;return 0}
 function startSheet(){sheet('Not sure where to start?',`<p class="small muted" style="margin:0 0 12px">Any book is a good place to begin. Here are a few gentle starting points. Each book page shows how it's built before you read.</p>
@@ -1253,17 +1254,38 @@ function rtMini(){const R=rtInit(),done=Object.keys(S.read||{}).length,tot=TOTCH
  <div class="pf-rt-stats"><div><b>${studiedN()}</b><span>chapter${studiedN()===1?'':'s'} studied</span></div><div><b>${R.past.length}</b><span>time${R.past.length===1?'':'s'} through the whole Bible</span></div><div><b>${last?last.days:'–'}</b><span>${last?'days, last read-through':'days, once you finish'}</span></div></div>
  <div class="pf-rt-acts"><a class="btn sm" href="#reading" data-act="sheet-close">${ic('check')} Open my tracker</a><button class="btn sm ghost" data-act="rt-date">${ic('pen')} Start date</button>${R.past.length?`<button class="btn sm ghost" data-act="rt-history">History</button>`:''}<button class="btn sm ghost" data-act="rt-reset">Start over</button></div></section>`}
 let rtOpen=null;
-function rtHTML(){const R=rtInit(),done=Object.keys(S.read||{}).length,tot=TOTCH(),pct=done?Math.max(1,done<tot?Math.min(99,Math.round(done/tot*100)):100):0,day=daysBetween(R.start,Date.now());
- const last=R.past[R.past.length-1];
- return`<section class="rt">
-  <div class="rt-top"><div><span class="h2-k">Read-through ${R.n}</span><h2>${done} of ${tot} chapters</h2><p class="muted" style="margin:2px 0 0">Started <button class="rt-date" data-act="rt-date">${fmtD(R.start)} ${ic('pen')}</button> · day ${day}</p></div>
-   <div class="rt-count"><div><b>${R.past.length}</b><span>time${R.past.length===1?'':'s'} through the whole Bible</span></div>${last?`<div><b>${last.days}</b><span>days, last time</span></div>`:''}</div></div>
-  <div class="h2-prog" style="margin:14px 0 4px"><div><i style="width:${pct}%"></i></div><span>${pct}%</span></div>
-  <div class="row" style="gap:8px;margin-top:12px"><button class="btn sm ghost" data-act="rt-reset">Start over</button>${R.past.length?`<button class="btn sm ghost" data-act="rt-history">Past read-throughs</button>`:''}</div>
- </section>
- <section class="rt-books"><div class="row between" style="margin-bottom:8px"><h2 style="font-size:26px;margin:0">Tick off chapters</h2><span class="small muted">Tap a book, then tap each chapter you've read.</span></div>
-  <div class="rt-legend"><span><i class="rt-k on"></i> Read</span><span><i class="rt-k on st"></i> Studied (guided study finished)</span><span class="muted">${studiedN()} studied so far</span></div>
-  ${[['Old Testament',0,39],['New Testament',39,66]].map(([t,a,z])=>`<div class="tl" style="margin:16px 0 6px">${t}</div><div class="rt-list">${BOV.slice(a,z).map((o,i)=>{const b=a+i,n=o[1][o[1].length-1][1],r=readCount(b),open=rtOpen===b;return`<div class="rt-book ${r===n?'all':''}"><button class="rt-bh" data-act="rt-open" data-b="${b}" aria-expanded="${open}"><span class="rt-bn">${r===n?ic('check'):''}${esc(BOOKNAMES[b])}</span><span class="rt-bc">${r}/${n}${studiedIn(b)?` <span class="rt-sb" title="Studied">· ${studiedIn(b)} studied</span>`:''}</span><span class="rt-bar"><i style="width:${Math.round(r/n*100)}%"></i></span></button>${open?`<div class="rt-chs">${Array.from({length:n},(_,c)=>`<button class="rt-ch ${isRead(b,c+1)?'on':''} ${isStudied(b,c+1)?'st':''}" data-act="rt-tick" data-b="${b}" data-c="${c+1}" aria-pressed="${isRead(b,c+1)}" aria-label="${esc(BOOKNAMES[b])} ${c+1}${isStudied(b,c+1)?', studied':''}">${c+1}</button>`).join('')}<div class="rt-all"><button class="act" data-act="rt-book-all" data-b="${b}">${r===n?'Untick all':'Tick all of '+esc(BOOKNAMES[b])}</button></div></div>`:''}</div>`}).join('')}</div>`).join('')}
+let rtTab='ot';
+const RTG=[['ot','Old Testament',[['The Law',0,4],['History',5,16],['Poetry & Wisdom',17,21],['Major Prophets',22,26],['Minor Prophets',27,38]]],['nt','New Testament',[['Gospels',39,42],['History',43,43],["Paul's Letters",44,56],['General Letters',57,64],['Prophecy',65,65]]]];
+const chN=b=>BOV[b][1][BOV[b][1].length-1][1];
+const RTAB=["Gen", "Exod", "Lev", "Num", "Deut", "Josh", "Judg", "Ruth", "1 Sam", "2 Sam", "1 Kings", "2 Kings", "1 Chr", "2 Chr", "Ezra", "Neh", "Esth", "Job", "Ps", "Prov", "Eccl", "Song", "Isa", "Jer", "Lam", "Ezek", "Dan", "Hos", "Joel", "Amos", "Obad", "Jonah", "Mic", "Nah", "Hab", "Zeph", "Hag", "Zech", "Mal", "Matt", "Mark", "Luke", "John", "Acts", "Rom", "1 Cor", "2 Cor", "Gal", "Eph", "Phil", "Col", "1 Thess", "2 Thess", "1 Tim", "2 Tim", "Titus", "Phlm", "Heb", "James", "1 Pet", "2 Pet", "1 John", "2 John", "3 John", "Jude", "Rev"];const bkAb=b=>RTAB[b]||BOOKNAMES[b];
+const pctOf=(a,b)=>b?(a>=b?100:a?Math.max(1,Math.min(99,Math.round(a/b*100))):0):0;
+function rtTile(b){const n=chN(b),r=readCount(b),st=studiedIn(b);const cls=st===n?'sfull':r===n?'rfull':r?'rpart':'';
+ return`<button class="bt ${cls}" data-act="rt-open" data-b="${b}" aria-label="${esc(BOOKNAMES[b])}: ${r} of ${n} read, ${st} studied"><span class="bt-n">${esc(bkAb(b))}</span>${st&&st<n?`<span class="bt-dot" aria-hidden="true"></span>`:''}<span class="bt-c">${r}/${n}</span></button>`}
+function rtSheetHTML(b){const n=chN(b),r=readCount(b),st=studiedIn(b);
+ return`<div class="rts-top"><div><b class="rts-p">${pctOf(r,n)}%</b><span class="small muted">read</span></div><div><b class="rts-p g">${pctOf(st,n)}%</b><span class="small muted">studied</span></div></div>
+ <div class="rt-legend"><span><i class="rt-k rd"></i> Read</span><span><i class="rt-k sd"></i> Studied</span><span class="muted small">Tap a chapter to mark it read</span></div>
+ <div class="rts-grid">${Array.from({length:n},(_,c)=>{const R=isRead(b,c+1),T=isStudied(b,c+1);return`<button class="rc ${T?'sd':R?'rd':''}" data-act="rt-tick" data-b="${b}" data-c="${c+1}" aria-pressed="${R}" aria-label="${esc(BOOKNAMES[b])} ${c+1}${T?', studied':R?', read':''}">${c+1}</button>`}).join('')}</div>
+ <div class="row" style="gap:8px;margin-top:14px;justify-content:space-between"><button class="btn sm ghost" data-act="rt-book-all" data-b="${b}">${r===n?'Mark all as unread':'Mark all as read'}</button><button class="btn sm soft" data-act="ws-open-b" data-b="${b}">${ic('pen')} Study ${esc(BOOKNAMES[b])}</button></div>
+ <p class="tiny muted" style="margin:10px 0 0">Green chapters are ones you finished a guided study on. They always count as read.</p>`}
+function rtHTML(){const R=rtInit(),done=Object.keys(S.read||{}).length,tot=TOTCH(),sd=studiedN(),day=daysBetween(R.start,Date.now()),last=R.past[R.past.length-1];
+ const sum=(a,z,f)=>{let t=0;for(let b=a;b<=z;b++)t+=f(b);return t};
+ const otR=sum(0,38,readCount),otT=sum(0,38,chN),otS=sum(0,38,studiedIn),ntR=done-otR,ntT=tot-otT,ntS=sd-otS;
+ const fin=BOV.map((_,b)=>readCount(b)===chN(b)?b:-1).filter(b=>b>=0),finS=BOV.map((_,b)=>studiedIn(b)===chN(b)?b:-1).filter(b=>b>=0);
+ const recent=Object.keys(S.read||{}).map(k=>{const[b,c]=k.split('.').map(Number);return{b,c,at:S.read[k]}}).sort((a,b)=>b.at-a.at).slice(0,6);
+ const bar=(a,t,cls)=>`<div class="rt-bar2 ${cls||''}"><i style="width:${pctOf(a,t)}%"></i></div>`;
+ const stats=`<div class="rt-stats">
+  <div class="rt-st"><div class="row between"><b>Old Testament</b><span class="small muted">${otR}/${otT} read · ${otS} studied</span></div>${bar(otR,otT)}${bar(otS,otT,'g')}</div>
+  <div class="rt-st"><div class="row between"><b>New Testament</b><span class="small muted">${ntR}/${ntT} read · ${ntS} studied</span></div>${bar(ntR,ntT)}${bar(ntS,ntT,'g')}</div>
+  <div class="pf-rt-stats"><div><b>${fin.length}</b><span>book${fin.length===1?'':'s'} fully read</span></div><div><b>${finS.length}</b><span>book${finS.length===1?'':'s'} fully studied</span></div><div><b>${R.past.length}</b><span>time${R.past.length===1?'':'s'} through the whole Bible</span></div></div>
+  ${last?`<p class="small muted" style="margin:10px 0 0">Your last read-through took ${last.days} days.</p>`:''}
+  ${recent.length?`<div class="tl" style="margin:18px 0 6px">Recently read</div><ul class="rrecent">${recent.map(x=>`<li><a href="#bible" data-act="open-ch" data-b="${x.b}" data-c="${x.c-1}"><span class="dotr ${isStudied(x.b,x.c)?'g':''}"></span><b>${esc(BOOKNAMES[x.b])} ${x.c}</b><span class="tiny muted">${ago(x.at)}</span></a></li>`).join('')}</ul>`:''}
+  <div class="row" style="gap:8px;margin-top:16px;flex-wrap:wrap"><button class="btn sm ghost" data-act="rt-date">${ic('pen')} Start date</button>${R.past.length?`<button class="btn sm ghost" data-act="rt-history">Past read-throughs</button>`:''}<button class="btn sm ghost" data-act="rt-reset">Start over</button></div></div>`;
+ return`<section class="rt2">
+  <div class="rt2-top"><div class="rt2-n"><b>${pctOf(done,tot)}%</b><span>read</span><span class="tiny muted">${done} of ${tot} chapters</span></div><div class="rt2-n g"><b>${pctOf(sd,tot)}%</b><span>studied</span><span class="tiny muted">${sd} chapter${sd===1?'':'s'}</span></div></div>
+  <p class="small muted" style="text-align:center;margin:6px 0 12px">Read-through ${R.n} · started <button class="rt-date" data-act="rt-date">${fmtD(R.start)} ${ic('pen')}</button> · day ${day}</p>
+  <div class="seg rt2-tabs" role="tablist">${[['ot','Old Testament'],['nt','New Testament'],['st','Stats']].map(([k,l])=>`<button role="tab" aria-selected="${rtTab===k}" aria-pressed="${rtTab===k}" data-act="rt-tab" data-t="${k}">${l}</button>`).join('')}</div>
+  ${rtTab==='st'?stats:RTG.filter(g=>g[0]===rtTab).map(g=>g[2].map(([t,a,z])=>`<div class="rt2-gh">${esc(t)}</div><div class="rt2-grid">${Array.from({length:z-a+1},(_,i)=>rtTile(a+i)).join('')}</div>`).join('')).join('')}
+  ${rtTab!=='st'?`<div class="rt-legend" style="margin-top:14px"><span><i class="rt-k rp"></i> Started</span><span><i class="rt-k rd"></i> Read</span><span><i class="rt-k sd"></i> Studied</span><span><i class="rt-k"><span class="bt-dot" style="top:3px;right:3px"></span></i> Some studied</span></div>`:''}
  </section>`}
 function rtCheckDone(){const R=rtInit(),done=Object.keys(S.read||{}).length;if(done>=TOTCH()&&!R.doneAt){R.doneAt=Date.now();save();const days=daysBetween(R.start,R.doneAt);burst(innerWidth/2,200,'heart');sheet('You read the whole Bible',`<div class="wfin"><div class="wfin-top"><span class="wfin-badge">${ic('check')}</span><h2>Read-through ${R.n} complete</h2><p class="gs-why" style="margin:0 auto;max-width:44ch">All ${TOTCH()} chapters, from ${fmtD(R.start)} to ${fmtD(R.doneAt)}. That's ${days} days in God's Word.</p></div><div class="row" style="gap:8px;justify-content:center;margin-top:14px"><button class="btn" data-act="rt-new">Start read-through ${R.n+1}</button><button class="btn ghost" data-act="close-sheet">Not yet</button></div></div>`)}}
 
@@ -1279,20 +1301,8 @@ function vReading(){
  <div class="wrap fade">
   <header class="j-head" style="grid-template-columns:minmax(0,1fr) auto"><div><span class="kicker">${ic('book')} My reading</span><h1>Your journey through the Bible</h1><p class="muted" style="margin:8px 0 0">${done?`Since ${new Date(first).toLocaleDateString(undefined,{month:'long',day:'numeric',year:'numeric'})}, you've spent time in ${finished.length+started.length} book${finished.length+started.length===1?'':'s'} of Scripture.`:'Every chapter you mark as read will gather here. No streaks, no pressure, just a record of time with God.'}</p></div><a class="btn" href="#bible">${ic('book')} Keep reading</a></header>
   ${rtHTML()}
-
-  </div>
-  <div class="rtest">
-   <div><div class="row between"><b>Old Testament</b><span class="small muted">${ot} of ${otT} chapters</span></div><div class="prog-bar wide"><i style="width:${pctS(ot,otT)}%"></i></div></div>
-   <div><div class="row between"><b>New Testament</b><span class="small muted">${nt} of ${ntT} chapters</span></div><div class="prog-bar wide lav"><i style="width:${pctS(nt,ntT)}%"></i></div></div>
-  </div>
-  ${done?`<div class="rgrid2">
-   <section><h2 style="font-size:26px;margin-bottom:10px">Finished</h2>${finished.length?`<div class="row" style="gap:8px">${finished.map(b=>`<button class="fin" data-act="ov" data-b="${b}">${ic('check')} ${esc(BOOKNAMES[b])}</button>`).join('')}</div>`:'<p class="small muted">Your first finished book will appear here. You\'re on your way.</p>'}
-    <h2 style="font-size:26px;margin:26px 0 10px">In progress</h2>${started.length?started.map(b=>`<a class="rbook" href="#bible" data-act="open-ch" data-b="${b}" data-c="${firstUnread(b)}"><span><b>${esc(BOOKNAMES[b])}</b><span class="tiny muted">${per[b]} of ${chs[b]} chapters · next: chapter ${firstUnread(b)+1}</span></span><span class="prog-bar"><i style="width:${pctS(per[b],chs[b])}%"></i></span></a>`).join(''):'<p class="small muted">Nothing in progress right now.</p>'}</section>
-   <section><h2 style="font-size:26px;margin-bottom:10px">Recently read</h2><ul class="rrecent">${recent.map(x=>`<li><a href="#bible" data-act="open-ch" data-b="${x.b}" data-c="${x.c-1}"><span class="dotr"></span><b>${esc(BOOKNAMES[x.b])} ${x.c}</b><span class="tiny muted">${ago(x.at)}</span></a></li>`).join('')}</ul></section>
-  </div>`:`<div class="empty"><svg class="sp" viewBox="0 0 160 80"><use href="#sprig"/></svg><h3>Your story with Scripture starts here</h3><p>Open any book and tap "Mark chapter as read" when you finish a chapter.</p><button class="btn sm" data-act="start-guide">Not sure where to start?</button></div>`}
-  <h2 style="font-size:26px;margin:30px 0 6px">The whole library</h2><p class="small muted" style="margin:0 0 12px">Each book fills in as you read it. Tap one to open it.</p>
-  <div class="rlib">${BOV.map((_,b)=>`<button class="rl ${per[b]===chs[b]?'full':per[b]?'part':''}" data-act="ov" data-b="${b}" title="${esc(BOOKNAMES[b])}: ${per[b]} of ${chs[b]}" aria-label="${esc(BOOKNAMES[b])}, ${per[b]} of ${chs[b]} chapters read"><i style="height:${pctS(per[b],chs[b])}%"></i><span>${esc(ABBR[BOOKNAMES[b]]||BOOKNAMES[b].replace(/^(\d )?(.{3}).*/,'$1$2'))}</span></button>`).join('')}</div>
-  <p class="tiny muted" style="margin:14px 0 30px">Saved in this browser for the prototype.</p>
+  ${done?'':`<div class="empty"><svg class="sp" viewBox="0 0 160 80"><use href="#sprig"/></svg><h3>Your story with Scripture starts here</h3><p>Open any book and tap "Mark chapter as read" when you finish a chapter, or tap a book below to tick chapters off.</p><button class="btn sm" data-act="start-guide">Not sure where to start?</button></div>`}
+  <p class="tiny muted" style="margin:14px 0 30px">${CL.user?'Saved to your account.':'Saved on this device.'}</p>
  </div>`}
 
 /* ---------- BIBLE MAPS ---------- */
@@ -1454,7 +1464,7 @@ function bindMap(){
 }
 
 /* ---------- JOURNAL STUDIO ---------- */
-const HLC={butter:'#F1E6C9',sage:'#DCE6DC',lav:'#DFE6EB',peach:'#EAE5DC'};
+const HLC={pink:'#F8C8D2',green:'#CBE6B4',orange:'#FFD4A3',butter:'#F1E6C9',sage:'#DCE6DC',lav:'#DFE6EB',peach:'#EAE5DC'};
 const PAPERS=[['lined','Lined'],['dots','Dotted'],['grid','Grid'],['plain','Plain']];
 const TINTS={cream:'#FFFFFF',ivory:'#F8FAF8',sage:'#F1F5F1',lav:'#F4F6F7',peach:'#F7F5F1',butter:'#F8F4EA'};
 const FONTS=[['serif','Serif'],['sans','Clean']];
@@ -1723,8 +1733,9 @@ function finishHTML(o){return`<div class="wfin"><div class="wfin-top"><span clas
  <div class="extras"><div class="tl" style="margin:0 0 4px">Optional extras</div><p class="small muted" style="margin:0 0 10px">Only if you'd like to go further. Your study is already complete.</p>${o.extras}</div></div>`}
 function chapterDone(b,c){plantFlower('ch:'+b+'.'+c,BOOKNAMES[b]+' '+c+' finished');S.read=S.read||{};S.read[b+'.'+c]=S.read[b+'.'+c]||Date.now();S.fin=S.fin||{};S.fin[b+'.'+c]=Date.now();save()}
 function think(q,hint){return`<div class="think"><span class="think-i">${ic('spark')}</span><div><b>Think about it</b><span>${q}</span>${hint?`<span class="tiny muted">${hint}</span>`:''}</div></div>`}
-function sermonLinks(b,c){const ref=BOOKNAMES[b]+' '+c,q=encodeURIComponent('Andy Stanley sermon '+ref);
- return`<div class="tl" style="margin:18px 0 6px">Hear it preached</div><a class="xcard" href="https://www.youtube.com/results?search_query=${q}" target="_blank" rel="noopener"><span class="bub">${ic('chat')}</span><span><b>Andy Stanley on ${esc(ref)}</b><span class="small muted">Search his sermons on YouTube. Opens outside Dabar.</span></span></a>`}
+const PREACH=[['Peter Tan-Chi','CCF','Peter Tan-Chi CCF'],['Tim Keller','','Tim Keller sermon'],['Andy Stanley','','Andy Stanley sermon']];
+function sermonLinks(b,c){const ref=BOOKNAMES[b]+' '+c;
+ return`<div class="tl" style="margin:18px 0 6px">Hear it preached</div><div class="preach">${PREACH.map(([n,org,q])=>`<a class="xcard" href="https://www.youtube.com/results?search_query=${encodeURIComponent(q+' '+ref)}" target="_blank" rel="noopener"><span class="bub">${ic('chat')}</span><span><b>${esc(n)}${org?` <span class="tiny muted">(${esc(org)})</span>`:''} on ${esc(ref)}</b><span class="small muted">Search his sermons on YouTube</span></span></a>`).join('')}</div><p class="tiny muted" style="margin:6px 0 0">Opens outside Dabar. Results come from YouTube's search, so check the speaker before you watch.</p>`}
 function firstHTML(b){const ctx=BCTX[b],g=GENRES[ctx[3]];return`<div class="gs-first"><div class="tl" style="margin:0 0 8px">The first readers</div><div class="gs-before"><div><span class="tiny">Who first heard it</span><b>${esc(ctx[1])}</b></div><div><span class="tiny">When</span><b>${esc(ctx[2])}</b></div><div><span class="tiny">Written by</span><b>${esc(ctx[0])}</b></div></div><p class="small" style="margin:10px 0 4px"><b style="color:var(--olive)">What they were facing:</b> ${esc(BHIST[b][0])}</p><p class="small" style="margin:0 0 4px"><b style="color:var(--olive)">Why it was written:</b> ${esc(ctx[4])}</p><p class="small" style="margin:0"><b style="color:var(--olive)">Kind of writing: ${esc(g.n)}.</b> ${esc(g.tip)}</p></div>`}
 function nearHTML(a,z){const w=S.ws,B=BIB[dk()],ch=B[w.b].c[w.c-1];
   const before=a>1?{r:`${B[w.b].b} ${w.c}:${a-1}`,t:ch[a-2],b:w.b,c:w.c,v:a-1}:w.c>1?{r:`${B[w.b].b} ${w.c-1}:${B[w.b].c[w.c-2].length}`,t:B[w.b].c[w.c-2].slice(-1)[0],b:w.b,c:w.c-1,v:B[w.b].c[w.c-2].length}:null;
@@ -2191,7 +2202,7 @@ function vnBlock(b,c,n){const N=(S.vn||{})[refKey(b,c,n)];if(!N)return'';return`
 function svNote(b,c,n){const h=vnOpenBlock(b,c,n);return h?`<div class="sv-note">${h}</div>`:''}
 function svP(b,c,v,inner,cls){const h=(S.hl||{})[refKey(b,c,v)];return`<p class="sv ${cls||''} ${h?'hl-'+h:''}" data-act="sv" data-b="${b}" data-c="${c}" data-v="${v}" role="button" tabindex="0" title="Tap to highlight or add a note">${inner}${vnMark(b,c,v)}</p>${svNote(b,c,v)}`}
 function svSheet(b,c,v){const k=refKey(b,c,v),h=(S.hl||{})[k],N=(S.vn||{})[k],t=(BIB[dk()][b].c[c][v-1]||'').replace(/\n/g,' ');
- sheet(refLabel(b,c,[v]),`<p class="scripture vn-verse">${esc(t)}</p><div class="tl" style="margin:12px 0 8px">Highlight</div><div class="row" style="gap:10px;flex-wrap:wrap">${['butter','sage','lav','peach'].map(x=>`<button class="sv-sw ${h===x?'on':''}" data-act="sv-hl" data-b="${b}" data-c="${c}" data-v="${v}" data-col="${x}" aria-label="Highlight ${x}"><span class="swatch" style="background:var(--${x})"></span></button>`).join('')}${h?`<button class="btn sm ghost" data-act="sv-hl" data-b="${b}" data-c="${c}" data-v="${v}" data-col="">${ic('x')} Remove highlight</button>`:''}</div><div class="row" style="gap:8px;margin-top:16px"><button class="btn" data-act="sv-note" data-b="${b}" data-c="${c}" data-v="${v}">${ic('pen')} ${N?'Edit my note':'Add a note'}</button><button class="btn ghost" data-act="close-sheet">Done</button></div><p class="tiny muted" style="margin:10px 0 0">${ic('lock')} Highlights and notes show in your Bible too, and notes are saved in My Journal.</p>`)}
+ sheet(refLabel(b,c,[v]),`<p class="scripture vn-verse">${esc(t)}</p><div class="tl" style="margin:12px 0 8px">Highlight</div><div class="row" style="gap:10px;flex-wrap:wrap">${VHL.map(x=>`<button class="sv-sw ${h===x?'on':''}" data-act="sv-hl" data-b="${b}" data-c="${c}" data-v="${v}" data-col="${x}" aria-label="Highlight ${x}"><span class="swatch" style="background:var(--${x})"></span></button>`).join('')}${h?`<button class="btn sm ghost" data-act="sv-hl" data-b="${b}" data-c="${c}" data-v="${v}" data-col="">${ic('x')} Remove highlight</button>`:''}</div><div class="row" style="gap:8px;margin-top:16px"><button class="btn" data-act="sv-note" data-b="${b}" data-c="${c}" data-v="${v}">${ic('pen')} ${N?'Edit my note':'Add a note'}</button><button class="btn ghost" data-act="close-sheet">Done</button></div><p class="tiny muted" style="margin:10px 0 0">${ic('lock')} Highlights and notes show in your Bible too, and notes are saved in My Journal.</p>`)}
 const VNOPEN=new Set();const BMSVG='<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z" fill="currentColor"/></svg>';
 function noteKeyAt(b,c,n){const V=S.vn||{};for(const k in V){const N=V[k];const[bb,cc]=k.split(':').map(Number);if(bb===b&&cc===c&&N.vs[N.vs.length-1]===n)return k}return''}
 function vnMark(b,c,n){const k=noteKeyAt(b,c,n);if(!k)return'';const o=VNOPEN.has(k);return`<button class="vn-bm ${o?'on':''}" data-act="vn-tog" data-k="${k}" aria-expanded="${o}" aria-label="${o?'Hide':'Show'} my note on this verse" title="${o?'Hide':'Show'} my note">${BMSVG}</button>`}
@@ -2224,7 +2235,7 @@ function vBible(){
 }
 function selBar(){const lbl=refLabel(S.pos.b,S.pos.c,[...sel]);const p1=S.pos.b===19&&S.pos.c===0&&sel.size===1;return`<div class="selbar" role="toolbar" aria-label="Selected verses"><div class="lbl"><span>${esc(lbl)}</span><button class="act" style="color:var(--on);padding:4px 8px;min-height:32px" data-act="sel-clear" aria-label="Clear selection">${ic('x')}</button></div><div class="acts">
  ${sel.size===1?`<button class="a" data-act="sel-lens">${ic('search')}Context</button>`:''}
- ${['butter','sage','lav','peach'].map(c=>`<button class="a sw" data-act="sel-hl" data-c="${c}" aria-label="Highlight ${c}"><span class="swatch" style="background:var(--${c})"></span></button>`).join('')}
+ ${VHL.map(c=>`<button class="a sw" data-act="sel-hl" data-c="${c}" aria-label="Highlight ${c}"><span class="swatch" style="background:var(--${c})"></span></button>`).join('')}
  <button class="a" data-act="sel-hl" data-c="" aria-label="Remove highlight">${ic('x')}Clear</button>
  <button class="a" data-act="ws-open-sel">${ic('pen')}Study</button>
  <button class="a" data-act="sel-save">${ic('bookmark')}Save</button>
@@ -2371,6 +2382,19 @@ function vPrayer(){
 
 /* ---------- render ---------- */
 const VIEWS={home:vHome,study:vStudy,bible:vBible,context:vContext,books:vBooks,book:vBook,maps:vMaps,reading:vReading,workshop:vWorkshop,journal:vJournal,community:vCommunity,prayer:vPrayer,admin:vAdmin};
+/* Ask "mark as read?" when someone reaches the end of a chapter */
+let raObs=null;const RA_SKIP=new Set();
+function readAskHide(){const el=$('#readAsk');if(el)el.remove()}
+function readAskWatch(r){if(raObs){raObs.disconnect();raObs=null}readAskHide();
+ if(r!=='bible'){readAskHide();return}
+ const end=document.querySelector('#view .markread');if(!end||!S.pos)return;
+ const b=S.pos.b,c=S.pos.c+1,k=b+'.'+c;if(isRead(b,c)){readAskHide();return}
+ const root=document.documentElement.classList.contains('ios-box')?document.querySelector('.app'):null;
+ raObs=new IntersectionObserver(es=>{es.forEach(en=>{if(!en.isIntersecting||isRead(b,c)||RA_SKIP.has(k)||$('#readAsk'))return;
+  const ref=BOOKNAMES[b]+' '+c,d=document.createElement('div');d.id='readAsk';d.className='read-ask';d.setAttribute('role','dialog');d.setAttribute('aria-label','Mark chapter as read');
+  d.innerHTML=`<span class="ra-t"><b>Finished ${esc(ref)}?</b><span class="tiny muted">Mark it as read in your tracker.</span></span><button class="btn sm" data-act="ra-yes">${ic('check')} Mark as read</button><button class="btn sm ghost" data-act="ra-no" data-k="${k}">Not yet</button>`;
+  document.body.appendChild(d)})},{root,threshold:0.6});
+ raObs.observe(end)}
 function render(keep,anim){{const sp=document.getElementById('sidePlan');if(sp&&typeof planB==='function'){try{const b=planB(),I=planInfo(b),dd=Math.min(I.n,firstUnread(b)+1);sp.innerHTML=`<span class="muted tiny">Your study</span><b>${esc(I.t)}</b><span id="sidePlanDay">${esc(BOOKNAMES[b])} ${dd}</span>`}catch(e){}}}
  try{insBar()}catch(e){}
  const r=route();
@@ -2386,6 +2410,7 @@ function render(keep,anim){{const sp=document.getElementById('sidePlan');if(sp&&
  if(r==='journal'){const jl=$('#jlist');if(jl&&!jl._ro){jl._ro=new ResizeObserver(sizeMinis);jl._ro.observe(jl)}}
  if(r==='workshop'){const nv=document.querySelector('.wsnav'),cur=nv&&nv.querySelector('[aria-current=true]');if(nv&&cur&&nv.scrollWidth>nv.clientWidth)nv.scrollLeft=cur.offsetLeft-16}
  if(r==='maps'&&MAPD){bindMap();drawMap(mapAnim);mapAnim=false}
+ try{readAskWatch(r)}catch(e){}
  const doAnim=anim||r!==lastRoute;
  lastRoute=r;
  if(doAnim)reveal();
@@ -2464,9 +2489,10 @@ document.addEventListener('click',e=>{
  case 'ws-finish':{const N=wsN();if(!['big','qu','qd','qa','closep','cg','cr','cm'].some(k=>N[k]&&String(N[k]).trim())){toast('Write a sentence or two first, then finish');$('#ws-big')?.focus();break}wsSync();chapterDone(S.ws.b,S.ws.c);wsStep='done';render(true);burst(innerWidth/2,160,'heart');setTimeout(()=>burst(innerWidth/2,220,'leaf'),350);const m=$('#wsmain');if(m)m.scrollIntoView({block:'start',behavior:RM()?'auto':'smooth'});break}
  case 'ws-discuss':{const r=wsRef();sheet('Talk it over together',`<p class="small muted">Use these with a friend or your group. There are no wrong answers; keep coming back to the text.</p><ol class="disc-q"><li>What happens in ${esc(r)}, in your own words?</li><li>Which word or verse stood out to you, and why?</li><li>What did the cross-references help you see?</li><li>What would this chapter have meant to its first readers?</li><li>${esc(Q[0].q)}</li><li>${esc(Q[1].q)}</li><li>${esc(Q[2].q)}</li><li>How can we pray for each other this week?</li></ol>`);break}
  case 'p1-finish':{p1Sync();chapterDone(19,1);burst(innerWidth/2,160,'heart');sheet('Chapter complete',finishHTML({ref:'Proverbs 1',secs:UNITS.length,next:'<button class="btn" data-act="ws-open-b" data-b="19" data-c="2">Study Proverbs 2 '+ARROWB+'</button>',extras:`<button class="xcard" data-act="goto" data-id="test"><span class="bub">${ic('shield')}</span><span><b>Test It Through Scripture</b><span class="small muted">Weigh a popular idea against the Word (1 John 4:1).</span></span></button>`}));break}
- case 'rt-open':{const b=+d.b;rtOpen=rtOpen===b?null:b;const y=getY();render(true);setY(y);break}
- case 'rt-tick':{const k=d.b+'.'+d.c;S.read=S.read||{};if(S.read[k])delete S.read[k];else S.read[k]=Date.now();save();const y=getY();render(true);setY(y);rtCheckDone();break}
- case 'rt-book-all':{const b=+d.b,n=BOV[b][1][BOV[b][1].length-1][1],all=readCount(b)===n;S.read=S.read||{};for(let c=1;c<=n;c++){const k=b+'.'+c;if(all)delete S.read[k];else if(!S.read[k])S.read[k]=Date.now()}save();const y=getY();render(true);setY(y);rtCheckDone();break}
+ case 'rt-open':{const b=+d.b;rtOpen=b;sheet(BOOKNAMES[b],rtSheetHTML(b));break}
+ case 'rt-tab':{rtTab=d.t;const y=getY();render(true);setY(y);break}
+ case 'rt-tick':{const k=d.b+'.'+d.c;S.read=S.read||{};if(S.read[k]&&isStudied(+d.b,+d.c)){toast('You studied this chapter, so it stays marked as read');break}if(S.read[k])delete S.read[k];else S.read[k]=Date.now();save();const y=getY();render(true);setY(y);if(!$('#sheetWrap').hidden&&rtOpen===+d.b)$('#sheetBody').innerHTML=rtSheetHTML(+d.b);rtCheckDone();break}
+ case 'rt-book-all':{const b=+d.b,n=BOV[b][1][BOV[b][1].length-1][1],all=readCount(b)===n;S.read=S.read||{};for(let c=1;c<=n;c++){const k=b+'.'+c;if(all){if(!isStudied(b,c))delete S.read[k]}else if(!S.read[k])S.read[k]=Date.now()}save();const y=getY();render(true);setY(y);if(!$('#sheetWrap').hidden&&rtOpen===b)$('#sheetBody').innerHTML=rtSheetHTML(b);rtCheckDone();break}
  case 'rt-date':{const R=rtInit();sheet('When did you start?',`<p class="small muted">Choose the day you began this read-through of the Bible.</p><input type="date" id="rtd" value="${isoD(R.start)}" max="${isoD(Date.now())}" style="width:100%;padding:12px;font-size:16px"><div class="row" style="gap:8px;margin-top:14px"><button class="btn" data-act="rt-date-save">Save</button><button class="btn ghost" data-act="close-sheet">Cancel</button></div>`);break}
  case 'rt-date-save':{const v=$('#rtd')&&$('#rtd').value;if(v){const[y,m,dd]=v.split('-').map(Number);rtInit().start=new Date(y,m-1,dd).getTime();save()}closeSheet();render(true);break}
  case 'rt-reset':{const R=rtInit(),done=Object.keys(S.read||{}).length;sheet('Start over?',`<p>This clears all ${done} ticked chapter${done===1?'':'s'} and starts read-through ${R.doneAt?R.n+1:R.n} from today.</p>${R.doneAt?'<p class="small muted">Your finished read-through stays in your history.</p>':`<p class="small muted">This read-through isn't finished, so it won't be counted. Your journal and notes are not affected.</p>`}<div class="row" style="gap:8px;margin-top:14px"><button class="btn" data-act="rt-new">Yes, start over</button><button class="btn ghost" data-act="close-sheet">Keep my progress</button></div>`);break}
@@ -2490,7 +2516,9 @@ document.addEventListener('click',e=>{
  case 'ws-share':{const n=wsN(),txt=(n.qu||n.qa||n.big||'').trim();if(!txt){toast('Write an answer first');break}if(CL.on){if(!CL.user){openAuth('new');break}if(!CL.g){toast('Join a Discipleship / Small Group first');break}cloudPost(wsRef(),'Understand',txt).then(()=>{toast('Shared with '+S.user.group);burstFrom(e,t,'heart')}).catch(er=>toast(errMsg(er)));break}S.feed.unshift({id:uid(),by:'me',at:Date.now(),ref:wsRef(),q:'Understand',text:txt,enc:0,comments:[]});save();toast('Shared with '+S.user.group);burstFrom(e,t,'heart');break}
  case 'start-guide':startSheet();break;
  case 'picker-go':{if(route()!=='bible'){location.hash='bible';setTimeout(()=>{if(BIB[dk()])picker();else loadBible(dk()).then(()=>picker())},300)}else picker();break}
- case 'mark-read':{setTimeout(rtCheckDone,50);S.read=S.read||{};const k=S.pos.b+'.'+(S.pos.c+1);if(S.read[k]){delete S.read[k];save();render(true);break}
+ case 'ra-yes':{readAskHide();const mb=document.querySelector('#view [data-act=mark-read]');if(mb&&!isRead(S.pos.b,S.pos.c+1))mb.click();break}
+ case 'ra-no':{RA_SKIP.add(d.k);readAskHide();break}
+ case 'mark-read':{readAskHide();setTimeout(rtCheckDone,50);S.read=S.read||{};const k=S.pos.b+'.'+(S.pos.c+1);if(S.read[k]){delete S.read[k];save();render(true);break}
   S.read[k]=Date.now();burstFrom(e,t,'leaf');save();render(true);const B=BIB[dk()],bk=B[S.pos.b],done=readCount(S.pos.b)===bk.c.length,ref=bk.b+' '+(S.pos.c+1),last=S.pos.b===B.length-1&&S.pos.c===bk.c.length-1;
   sheet(done?'You finished '+bk.b+'!':'Chapter complete',`<p style="font-size:17px;margin:0 0 6px">${done?'What a gift to read a whole book of Scripture. ':''}Take a moment to write down what God showed you in <b>${esc(ref)}</b>.</p><p class="small muted" style="margin:0 0 16px">${new Date().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric',year:'numeric'})}</p>
   <div class="donegrid"><button class="dopt" data-act="j-for" data-r="${esc(ref)}">${ic('pen')}<b>Write in my journal</b><span class="tiny muted">Today's page, with ${esc(ref)} already filled in</span></button><button class="dopt" data-act="ws-open">${ic('search')}<b>Study it in depth</b><span class="tiny muted">Observe, context and Scripture with Scripture</span></button>${last?'':`<button class="dopt" data-act="done-next">${ic('arrow')}<b>Next chapter</b><span class="tiny muted">Keep reading</span></button>`}</div>
@@ -3833,6 +3861,40 @@ details.gs-deep-cta summary{cursor:pointer;list-style:none}details.gs-deep-cta s
 .rt-k{display:inline-block;width:18px;height:18px;border-radius:6px;background:#fff;border:1px solid var(--line2);position:relative}.rt-k.on{background:#253D30;border-color:#253D30}.rt-k.st{box-shadow:inset 0 0 0 2px #C9A452}.rt-k.st::after{content:"";position:absolute;top:2px;right:2px;width:5px;height:5px;border-radius:50%;background:#C9A452}
 .rt-sb{color:#8A6D2B;font-weight:600}
 .pf-rt-stats{grid-template-columns:repeat(3,1fr)!important}
+
+.rt2{background:#fff;border:1px solid var(--line);border-radius:22px;padding:18px 16px 16px;margin:18px 0}
+.rt2-top{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.rt2-n{display:flex;flex-direction:column;align-items:center;background:#FCEDEB;border-radius:16px;padding:12px 8px}.rt2-n b{font:700 40px/1 Inter,sans-serif;color:#B4534A;letter-spacing:-.02em}.rt2-n>span:nth-child(2){font-weight:700;color:#7A3A33;margin-top:4px}
+.rt2-n.g{background:#E6F0E4}.rt2-n.g b{color:#2F5240}.rt2-n.g>span:nth-child(2){color:#2F5240}
+.rt2-tabs{display:grid!important;grid-template-columns:repeat(3,1fr);width:100%;margin:0 0 6px}
+.rt2-gh{font:600 20px/1.2 var(--serif,Georgia,serif);color:#253D30;margin:18px 0 8px}
+.rt2-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+@media(min-width:700px){.rt2-grid{grid-template-columns:repeat(6,minmax(0,1fr))}}
+.bt{position:relative;border:1px solid var(--line2);background:#fff;border-radius:12px;min-height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;cursor:pointer;font:600 15px Inter,sans-serif;color:#253D30;padding:6px 2px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.bt .bt-c{font:500 11px Inter,sans-serif;color:#6B746D}
+.bt.rpart{background:#FAD6D1;border-color:#F3C1BA}.bt.rfull{background:#EE958B;border-color:#EE958B;color:#4A1D18}.bt.rfull .bt-c{color:#5E2B25}
+.bt.sfull{background:#3F6B4E;border-color:#3F6B4E;color:#fff}.bt.sfull .bt-c{color:#DDEBDD}
+.bt-dot{position:absolute;top:6px;right:6px;width:8px;height:8px;border-radius:50%;background:#3F6B4E;box-shadow:0 0 0 2px #fff}
+.rt-legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;margin:8px 0;align-items:center}.rt-legend span{display:inline-flex;gap:6px;align-items:center}
+.rt-k{display:inline-block;width:18px;height:18px;border-radius:5px;background:#fff;border:1px solid var(--line2);position:relative}.rt-k.rp{background:#FAD6D1;border-color:#F3C1BA}.rt-k.rd{background:#EE958B;border-color:#EE958B}.rt-k.sd{background:#3F6B4E;border-color:#3F6B4E}
+.rts-top{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 6px}.rts-top>div{display:flex;flex-direction:column;align-items:center;background:#FCEDEB;border-radius:14px;padding:10px}.rts-top>div:last-child{background:#E6F0E4}.rts-p{font:700 30px/1 Inter,sans-serif;color:#B4534A}.rts-p.g{color:#2F5240}
+.rts-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:8px}
+.rc{min-height:48px;border:1px solid var(--line2);border-radius:10px;background:#fff;font:600 16px Inter,sans-serif;color:#253D30;cursor:pointer}.rc.rd{background:#EE958B;border-color:#EE958B;color:#4A1D18}.rc.sd{background:#3F6B4E;border-color:#3F6B4E;color:#fff}
+.rt-stats .rt-st{margin:12px 0}.rt-bar2{height:8px;border-radius:99px;background:#F4EEEC;overflow:hidden;margin-top:6px}.rt-bar2 i{display:block;height:100%;background:#EE958B;border-radius:99px}.rt-bar2.g{background:#EDF3EC}.rt-bar2.g i{background:#3F6B4E}
+.dotr.g{background:#3F6B4E!important}
+.read-ask{position:fixed;left:12px;right:12px;bottom:calc(86px + env(safe-area-inset-bottom));z-index:60;background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:0 10px 30px rgba(30,40,30,.18);padding:12px 14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;animation:raIn .25s ease}
+.read-ask .ra-t{flex:1 1 160px;display:flex;flex-direction:column}.read-ask .ra-t b{color:#253D30}
+@media(min-width:901px){.read-ask{left:auto;right:24px;bottom:24px;max-width:420px}}
+@keyframes raIn{from{transform:translateY(10px);opacity:0}to{transform:none;opacity:1}}
+.rt2-tabs button{font-size:13.5px!important;padding:8px 2px!important;min-width:0!important;white-space:nowrap}
+:root{--hlc-pink:#F8C8D2;--hlc-green:#CBE6B4;--hlc-orange:#FFD4A3}
+.rv.hl-pink,.wsp p.sv.hl-pink{background:var(--hlc-pink)!important}[data-c=pink] .swatch,[data-col=pink] .swatch{background:var(--hlc-pink)!important}
+.rv.hl-green,.wsp p.sv.hl-green{background:var(--hlc-green)!important}[data-c=green] .swatch,[data-col=green] .swatch{background:var(--hlc-green)!important}
+.rv.hl-orange,.wsp p.sv.hl-orange{background:var(--hlc-orange)!important}[data-c=orange] .swatch,[data-col=orange] .swatch{background:var(--hlc-orange)!important}
+.pbody [data-hl=pink]{background:linear-gradient(transparent 14%,#F8C8D2 14% 88%,transparent 88%)!important}.hlb[data-k=pink] i,.hlb[data-k=pink] span{background:#F8C8D2!important}
+.pbody [data-hl=green]{background:linear-gradient(transparent 14%,#CBE6B4 14% 88%,transparent 88%)!important}.hlb[data-k=green] i,.hlb[data-k=green] span{background:#CBE6B4!important}
+.pbody [data-hl=orange]{background:linear-gradient(transparent 14%,#FFD4A3 14% 88%,transparent 88%)!important}.hlb[data-k=orange] i,.hlb[data-k=orange] span{background:#FFD4A3!important}
+.preach{display:grid;gap:8px}
 </style>
 </body>
 </html>
