@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>(function(){var u=navigator.userAgent;if(/iPhone|iPad|iPod/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1))document.documentElement.classList.add("ios-box")})();</script>
 <link rel="manifest" href="manifest.webmanifest">
 <script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)};</script>
 <script defer src="/_vercel/insights/script.js" onerror="this.remove()"></script>
@@ -745,6 +746,9 @@ const DEF={
 };
 let S;
 try{const raw=localStorage.getItem(KEY);S=raw?Object.assign(structuredClone(DEF),JSON.parse(raw)):structuredClone(DEF)}catch(e){S=structuredClone(DEF)}
+const SCB=()=>document.documentElement.classList.contains('ios-box')?document.querySelector('.app'):null;
+const getY=()=>{const b=SCB();return b?b.scrollTop:(window.pageYOffset||document.documentElement.scrollTop||0)};
+const setY=y=>{const b=SCB();if(b)b.scrollTop=y;else window.scrollTo(0,y)};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}try{cloudQueue()}catch(e){}};
 {const DECOR={
  j1:{paper:{s:'lined',t:'butter'},font:'serif',html:'<span data-hl="butter">The fear of the LORD is the beginning of knowledge</span>: but fools despise wisdom and instruction. (KJV)',stickers:[{k:'wsage',x:.5,y:.025,s:1,r:-3},{k:'sparkle',x:.88,y:.2,s:.9,r:8}]},
@@ -2199,7 +2203,7 @@ let bqT;function bSearch(q){
  if(!h)h='<p class="muted small" style="margin-top:12px">Keep typing… (at least 3 letters, or a reference)</p>';
  out.innerHTML=h;
 }
-function openCh(b,c,v){S.pos.b=b;S.pos.c=c;sel=new Set();if(v)sel.add(v);save();if(route()==='bible')render(true);if(v)setTimeout(()=>{const el=document.querySelector(`.rv[data-v="${v}"]`);el&&el.scrollIntoView({block:'center'})},route()==='bible'?30:120);else if(route()==='bible')window.scrollTo(0,0)}
+function openCh(b,c,v){S.pos.b=b;S.pos.c=c;sel=new Set();if(v)sel.add(v);save();if(route()==='bible')render(true);if(v)setTimeout(()=>{const el=document.querySelector(`.rv[data-v="${v}"]`);el&&el.scrollIntoView({block:'center'})},route()==='bible'?30:120);else if(route()==='bible')setY(0)}
 
 /* ---------- SECTION STUDY ---------- */
 let stab='obs';
@@ -2304,9 +2308,9 @@ function render(keep,anim){{const sp=document.getElementById('sidePlan');if(sp&&
  document.documentElement.dataset.depth='guided';
  document.querySelectorAll('[data-nav]').forEach(a=>a.dataset.nav===(['bible','context','books','book','maps','reading','workshop'].includes(r)?'study':r)?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
  $('#sideMe').innerHTML=meBtn();$('#topMe').innerHTML=av('me');
- const y=window.scrollY;
+ const y=getY();
  $('#view').innerHTML=VIEWS[r]();
- if(r!==lastRoute&&!keep){window.scrollTo(0,0)}else window.scrollTo(0,y);
+ if(r!==lastRoute&&!keep){setY(0)}else setY(y);
  document.querySelectorAll('#view .eras').forEach(el=>{const on=el.querySelector('.era.on');if(on)el.scrollLeft=on.offsetLeft-el.clientWidth/2+on.clientWidth/2});
  sizeMinis();
  if(r==='journal'){const jl=$('#jlist');if(jl&&!jl._ro){jl._ro=new ResizeObserver(sizeMinis);jl._ro.observe(jl)}}
@@ -2390,9 +2394,9 @@ document.addEventListener('click',e=>{
  case 'ws-finish':{const N=wsN();if(!['big','qu','qd','qa','closep'].some(k=>N[k]&&String(N[k]).trim())){toast('Write a sentence or two first, then finish');$('#ws-big')?.focus();break}wsSync();chapterDone(S.ws.b,S.ws.c);wsStep='done';render(true);burst(innerWidth/2,160,'heart');setTimeout(()=>burst(innerWidth/2,220,'leaf'),350);const m=$('#wsmain');if(m)m.scrollIntoView({block:'start',behavior:RM()?'auto':'smooth'});break}
  case 'ws-discuss':{const r=wsRef();sheet('Talk it over together',`<p class="small muted">Use these with a friend or your group. There are no wrong answers; keep coming back to the text.</p><ol class="disc-q"><li>What happens in ${esc(r)}, in your own words?</li><li>Which word or verse stood out to you, and why?</li><li>What did the cross-references help you see?</li><li>What would this chapter have meant to its first readers?</li><li>${esc(Q[0].q)}</li><li>${esc(Q[1].q)}</li><li>${esc(Q[2].q)}</li><li>How can we pray for each other this week?</li></ol>`);break}
  case 'p1-finish':{p1Sync();chapterDone(19,1);burst(innerWidth/2,160,'heart');sheet('Chapter complete',finishHTML({ref:'Proverbs 1',secs:UNITS.length,next:'<button class="btn" data-act="ws-open-b" data-b="19" data-c="2">Study Proverbs 2 '+ARROWB+'</button>',extras:`<button class="xcard" data-act="goto" data-id="test"><span class="bub">${ic('shield')}</span><span><b>Test It Through Scripture</b><span class="small muted">Weigh a popular idea against the Word (1 John 4:1).</span></span></button>`}));break}
- case 'rt-open':{const b=+d.b;rtOpen=rtOpen===b?null:b;const y=scrollY;render(true);scrollTo(0,y);break}
- case 'rt-tick':{const k=d.b+'.'+d.c;S.read=S.read||{};if(S.read[k])delete S.read[k];else S.read[k]=Date.now();save();const y=scrollY;render(true);scrollTo(0,y);rtCheckDone();break}
- case 'rt-book-all':{const b=+d.b,n=BOV[b][1][BOV[b][1].length-1][1],all=readCount(b)===n;S.read=S.read||{};for(let c=1;c<=n;c++){const k=b+'.'+c;if(all)delete S.read[k];else if(!S.read[k])S.read[k]=Date.now()}save();const y=scrollY;render(true);scrollTo(0,y);rtCheckDone();break}
+ case 'rt-open':{const b=+d.b;rtOpen=rtOpen===b?null:b;const y=getY();render(true);setY(y);break}
+ case 'rt-tick':{const k=d.b+'.'+d.c;S.read=S.read||{};if(S.read[k])delete S.read[k];else S.read[k]=Date.now();save();const y=getY();render(true);setY(y);rtCheckDone();break}
+ case 'rt-book-all':{const b=+d.b,n=BOV[b][1][BOV[b][1].length-1][1],all=readCount(b)===n;S.read=S.read||{};for(let c=1;c<=n;c++){const k=b+'.'+c;if(all)delete S.read[k];else if(!S.read[k])S.read[k]=Date.now()}save();const y=getY();render(true);setY(y);rtCheckDone();break}
  case 'rt-date':{const R=rtInit();sheet('When did you start?',`<p class="small muted">Choose the day you began this read-through of the Bible.</p><input type="date" id="rtd" value="${isoD(R.start)}" max="${isoD(Date.now())}" style="width:100%;padding:12px;font-size:16px"><div class="row" style="gap:8px;margin-top:14px"><button class="btn" data-act="rt-date-save">Save</button><button class="btn ghost" data-act="close-sheet">Cancel</button></div>`);break}
  case 'rt-date-save':{const v=$('#rtd')&&$('#rtd').value;if(v){const[y,m,dd]=v.split('-').map(Number);rtInit().start=new Date(y,m-1,dd).getTime();save()}closeSheet();render(true);break}
  case 'rt-reset':{const R=rtInit(),done=Object.keys(S.read||{}).length;sheet('Start over?',`<p>This clears all ${done} ticked chapter${done===1?'':'s'} and starts read-through ${R.doneAt?R.n+1:R.n} from today.</p>${R.doneAt?'<p class="small muted">Your finished read-through stays in your history.</p>':`<p class="small muted">This read-through isn't finished, so it won't be counted. Your journal and notes are not affected.</p>`}<div class="row" style="gap:8px;margin-top:14px"><button class="btn" data-act="rt-new">Yes, start over</button><button class="btn ghost" data-act="close-sheet">Keep my progress</button></div>`);break}
@@ -2400,7 +2404,7 @@ document.addEventListener('click',e=>{
  case 'rt-history':{const R=rtInit();sheet('Past read-throughs',`<table class="rt-tab"><thead><tr><th>#</th><th>Started</th><th>Finished</th><th>Days</th></tr></thead><tbody>${R.past.slice().reverse().map(p=>`<tr><td>${p.n}</td><td>${fmtD(p.start)}</td><td>${fmtD(p.end)}</td><td>${p.days}</td></tr>`).join('')}</tbody></table>`);break}
  case 'close-sheet':closeSheet();break;
  case 'wv':{const box=t.closest('.wv');box.querySelectorAll('.wv-c').forEach(x=>{const on=x.dataset.v===d.v;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)});const o=box.querySelector('.wv-out');o.dataset.v=d.v;o.innerHTML=wvVerse(d.w,+d.v);break}
- case 'p1-extra':{P1X[d.id]=!P1X[d.id];const y=scrollY;render(true);scrollTo(0,y);if(P1X[d.id])setTimeout(()=>goSec(d.id),60);break}
+ case 'p1-extra':{P1X[d.id]=!P1X[d.id];const y=getY();render(true);setY(y);if(P1X[d.id])setTimeout(()=>goSec(d.id),60);break}
  case 'gs-go':{if(wsStep==='sec'&&wsSub==='app'){const U=wsUnits(),[a,z]=U[wsSec]||U[0],N=wsN();N['v'+a]=1;save();if(plantFlower(wsKey()+':'+a,`${wsRef()}:${a}–${z}`))toast('A new leaf for this section')}wsMark=null;if(d.read){wsN().read=1;save()}wsStep=d.s;if(d.s==='sec'){if(+d.i<0){wsStep='read'}else{wsSec=+d.i||0;wsSub=d.t||'obs'}}render(true);const m=$('#wsmain');if(m&&m.getBoundingClientRect().top<0)m.scrollIntoView({block:'start',behavior:RM()?'auto':'smooth'});break}
  case 'gs-sub':{wsSub=d.t;render(true);const m=$('#wsmain');if(m&&m.getBoundingClientRect().top<0)m.scrollIntoView({block:'start',behavior:RM()?'auto':'smooth'});break}
  case 'xr-more':{wsMore[d.k]=!wsMore[d.k];if(d.p1){updUnit();break}const m=$('#gs-body');if(m)m.innerHTML=wsSecBody();break}
@@ -2444,7 +2448,7 @@ document.addEventListener('click',e=>{
  case 'mreplay':drawMap(true);break;
  case 'map-book':{const b=+d.b,m=BOOKMAP[b];mapSel={j:m?m[0]:null,p:null,book:b};mv=null;mapAnim=true;location.hash='maps';break}
  case 'lens-go':lens={b:+d.b,c:+d.c,v:+d.v,l:1};connSel=0;renderLens();$('#sheetWrap .sheet').scrollTop=0;break;
- case 'ov':{const n=+d.b;if(n<0||n>65)break;S.ov=n;save();if(!$('#sheetWrap').hidden)closeSheet();if(route()!=='book')location.hash='book';else{render(true,true);window.scrollTo(0,0)}break}
+ case 'ov':{const n=+d.b;if(n<0||n>65)break;S.ov=n;save();if(!$('#sheetWrap').hidden)closeSheet();if(route()!=='book')location.hash='book';else{render(true,true);setY(0)}break}
  case 'lens-save':{const B=BIB[dk()],{b,c,v}=lens,cv=CV.find(x=>x.b===b&&x.c===c&&x.v===v),ref=`${B[b].b} ${c}:${v}`;S.journal.push({id:uid(),type:'insight',title:'In context: '+ref,ref,text:B[b].c[c-1][v-1].replace(/\n/g,' ')+'\n\n'+(cv?'What it means here: '+cv.means+'\nWhat it doesn\'t mean: '+cv.notMeans:'Context: '+BCTX[b][4]),at:Date.now()});save();toast('Saved to your journal, with its context');burst(innerWidth/2,innerHeight-160,'leaf');break}
  case 'sel-lens':openLens(S.pos.b,S.pos.c+1,[...sel][0]);break;
  case 'cv-save':{const x=CV.find(y=>y.id===d.id);S.journal.push({id:uid(),type:'scripture',title:cvRef(x),ref:cvRef(x),text:x.text+' (WEB)\n\nIn context: '+x.means,at:Date.now()});save();toast(cvRef(x)+' saved, with its context');break}
@@ -3668,6 +3672,12 @@ mark.kw{background:#F6E7B0;color:inherit;padding:1px 2px;border-radius:3px;box-s
 /* iPhone Safari: when its toolbar shrinks on scroll, cover the gap under the docked menu */
 .tabs::after{content:"";position:absolute;left:0;right:0;top:100%;height:160px;background:#FFFFFF;pointer-events:none}
 .tabs{overflow:visible!important}
+/* iOS 26 Safari bug workaround: scroll inside .app so fixed bottom menu stays at the bottom */
+html.ios-box,html.ios-box body{height:100%;overflow:hidden}
+html.ios-box .app{position:fixed;inset:0;overflow-y:auto;overflow-x:clip;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;min-height:0}
+html.ios-box .tabs::after{display:none}
+/* Decorative drawings must never block taps on buttons underneath */
+svg.sp,svg[aria-hidden="true"],.ob-art,.band-art,[class*="art"] svg{pointer-events:none}
 </style>
 </body>
 </html>
