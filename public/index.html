@@ -2535,7 +2535,7 @@ document.addEventListener('click',e=>{
  case 'au-close':{const A=CL.auth;if(A.after==='ob'){ob.mode='solo';ob.step=3;renderOb();toast('You can join a group anytime from Community')}else{$('#ob').hidden=true;render(true)}break}
  case 'au-mode':CL.auth.mode=d.m;CL.auth.err='';renderAuth();break;
  case 'au-back':CL.auth.step='email';CL.auth.err='';renderAuth();break;
- case 'au-resend':{const A=CL.auth;if(Date.now()<A.resendAt){A.err='You can ask for a new code in '+Math.ceil((A.resendAt-Date.now())/1000)+' seconds.';renderAuth();break}authSend();break}
+ case 'au-resend':{const A=CL.auth;if(Date.now()<A.resendAt){A.err='You can ask for a new email in '+Math.ceil((A.resendAt-Date.now())/1000)+' seconds.';renderAuth();break}authSend();break}
  case 'cl-signout':closeSheet();toast('Signing out…');cloudSignOut();break;
  case 'cl-leave':sheet('Leave this group?',`<p>You'll stop seeing ${esc(S.user.group)}'s reflections and prayer requests. What you've already shared stays with the group. You can rejoin with the invitation code.</p><div class="row" style="gap:8px;margin-top:14px"><button class="btn" data-act="cl-leave-go">Leave group</button><button class="btn ghost" data-act="close-sheet">Stay</button></div>`);break;
  case 'cl-leave-go':cloudLeaveGroup().then(()=>{closeSheet();render(true);toast('You left the group')}).catch(e=>toast(errMsg(e)));break;
@@ -2654,20 +2654,24 @@ async function cloudSignOut(){try{await cloudPush()}catch(e){}try{await CL.sb.au
 
 /* sign-in / sign-up screen */
 function openAuth(mode,after){const A=CL.auth;if(mode)A.mode=mode;A.after=after||'';A.step='email';A.err='';if(!A.name&&S.user.name)A.name=S.user.name;closeSheet();$('#ob').hidden=false;$('#ob').classList.remove('ob-wide');renderAuth()}
+let authPoll=null;
+function authWatch(){clearInterval(authPoll);authPoll=setInterval(async()=>{if(!CL.on||CL.user||$('#ob').hidden||CL.auth.step!=='code'){clearInterval(authPoll);return}try{const {data}=await CL.sb.auth.getSession();if(data&&data.session){clearInterval(authPoll);window.dispatchEvent(new StorageEvent('storage',{key:'dabar-auth',newValue:'1'}))}}catch(e){}},3000)}
 function renderAuth(){const A=CL.auth,logo=`<div class="lg-authwrap"><img src="img/logo.webp" alt="Dabar Study Bible" class="lg-auth" width="480" height="467"></div>`;
  const err=A.err?`<p class="au-err" role="alert">${esc(A.err)}</p>`:'';
  let h='';
  if(A.step==='email')h=`${logo}<h1 class="au-h">${A.mode==='new'?'Create your free account':'Welcome back'}</h1><p class="lead" style="margin:0 0 16px">${A.mode==='new'?'Free. For your Discipleship / Small Group, and to keep your journal safe on any phone or computer.':'Sign in to pick up where you left off.'}</p>
   <div class="au-seg" role="tablist"><button role="tab" aria-selected="${A.mode==='new'}" data-act="au-mode" data-m="new">I'm new</button><button role="tab" aria-selected="${A.mode==='in'}" data-act="au-mode" data-m="in">I have an account</button></div>
   <form data-auth="email">${A.mode==='new'?`<label class="f" for="au-name">Your first name</label><input type="text" id="au-name" required autocomplete="given-name" value="${esc(A.name)}" maxlength="60">`:''}<label class="f" for="au-email">Email</label><input type="email" id="au-email" required autocomplete="email" inputmode="email" value="${esc(A.email)}" placeholder="you@example.com">${err}
-  <button class="btn" style="margin-top:16px;width:100%" type="submit" ${A.busy?'disabled':''}>${A.busy?'Sending…':'Email me a code'}</button></form>
-  <p class="tiny muted" style="margin:14px 0 0">No password needed: we'll email you a 6-digit code each time you sign in.</p><p class="tiny muted" style="margin:6px 0 0">Need help? ${mailLink('Help signing in')}</p>
+  <button class="btn" style="margin-top:16px;width:100%" type="submit" ${A.busy?'disabled':''}>${A.busy?'Sending…':'Email me a sign-in link'}</button></form>
+  <p class="tiny muted" style="margin:14px 0 0">No password needed: we'll email you a link to tap.</p><p class="tiny muted" style="margin:6px 0 0">Need help? ${mailLink('Help signing in')}</p>
   <button class="link au-later" data-act="au-close">Not now, keep reading without an account</button>
   <div class="au-priv">${ic('lock')}<span>Your journal, notes and highlights are private to you. What you share in a Discipleship / Small Group is seen only by its members. We use your email only to sign you in.</span></div>`;
- else h=`${logo}<h1 class="au-h">Check your email</h1><p class="lead" style="margin:0 0 16px">We sent an email to <b>${esc(A.email)}</b>. <b>Tap the link</b> in it to sign in, or enter the 6-digit code below if your email shows one. It may take a minute, and could be in your spam folder.</p>
-  <form data-auth="code"><label class="f" for="au-code">Your code</label><input type="text" id="au-code" required inputmode="numeric" autocomplete="one-time-code" maxlength="10" pattern="[0-9 ]*" class="au-code" placeholder="123456">${err}
-  <button class="btn" style="margin-top:16px;width:100%" type="submit" ${A.busy?'disabled':''}>${A.busy?'Checking…':'Continue'}</button></form>
-  <div class="row between" style="margin-top:14px"><button class="link" data-act="au-back">Use a different email</button><button class="link" data-act="au-resend">Send a new code</button></div><p class="tiny muted" style="margin:14px 0 0;text-align:center">No code after a few minutes? Check spam, or email ${mailLink('Help signing in')}</p>`;
+ else h=`${logo}<div class="au-mail">${ic('chat')}</div><h1 class="au-h">Check your email</h1><p class="lead" style="margin:0 0 14px">We sent a link to <b>${esc(A.email)}</b>.</p>
+  <ol class="ins-steps au-steps"><li><span class="ins-n">1</span><span>Open the email from <b>Dabar</b> (or "Supabase Auth"). Check Spam if it isn't there in a minute.</span></li><li><span class="ins-n">2</span><span>Tap <b>Confirm email address</b>.</span></li><li><span class="ins-n">3</span><span>Dabar opens and you're signed in. This screen updates by itself.</span></li></ol>${err}
+  <div class="au-wait"><span class="au-dot"></span> Waiting for you to tap the link…</div>
+  <div class="row between" style="margin-top:14px"><button class="link" data-act="au-back">Use a different email</button><button class="link" data-act="au-resend">Send the email again</button></div>
+  <details class="au-codebox" ${A.err&&/code/i.test(A.err)?'open':''}><summary>Got a 6-digit code instead?</summary><form data-auth="code"><input type="text" id="au-code" required inputmode="numeric" autocomplete="one-time-code" maxlength="10" pattern="[0-9 ]*" class="au-code" placeholder="123456" aria-label="6-digit code"><button class="btn" style="margin-top:10px;width:100%" type="submit" ${A.busy?'disabled':''}>${A.busy?'Checking…':'Continue'}</button></form></details>
+  <p class="tiny muted" style="margin:14px 0 0;text-align:center">Still nothing after a few minutes? Email ${mailLink('Help signing in')}</p>`;
  $('#ob').innerHTML=`<div class="ob-card fade au-card">${h}</div>`;setTimeout(()=>{const f=$('#ob input');f&&f.focus()},50)}
 async function authSend(){const A=CL.auth;A.err='';
  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(A.email)){A.err='Please enter a valid email address.';renderAuth();return}
@@ -2676,7 +2680,7 @@ async function authSend(){const A=CL.auth;A.err='';
  const {error}=await CL.sb.auth.signInWithOtp({email:A.email,options:{shouldCreateUser:A.mode==='new',data:A.mode==='new'?{name:A.name.trim()}:undefined,emailRedirectTo:location.origin+location.pathname}});
  A.busy=false;
  if(error){A.err=/signup|not allowed|not found/i.test(error.message)?'We couldn\'t find an account with that email. Tap "I\'m new" to create one.':errMsg(error);renderAuth();return}
- A.step='code';A.resendAt=Date.now()+60000;renderAuth()}
+ A.step='code';A.resendAt=Date.now()+60000;renderAuth();authWatch()}
 async function authVerify(code){const A=CL.auth;A.err='';const token=code.replace(/\D/g,'');
  if(token.length<6){A.err='Enter the 6-digit code from the email.';renderAuth();return}
  A.busy=true;renderAuth();
@@ -3656,6 +3660,11 @@ mark.kw{background:#F6E7B0;color:inherit;padding:1px 2px;border-radius:3px;box-s
 /* Bottom menu: docked to the bottom edge, full width (standard app tab bar) */
 .tabs{left:0!important;right:0!important;bottom:0!important;border:0!important;border-top:1px solid var(--line)!important;border-radius:0!important;box-shadow:0 -6px 18px -14px rgba(37,61,48,.25)!important;background:#FFFFFF!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;padding:6px 6px calc(6px + env(safe-area-inset-bottom))!important}
 @media(max-width:900px){main{padding-bottom:calc(92px + env(safe-area-inset-bottom))!important}}
+.au-mail{display:grid;place-items:center;width:56px;height:56px;border-radius:50%;background:#EEF2EE;color:#385545;margin:0 auto 8px}.au-mail .ico{width:24px;height:24px}
+.au-steps{margin:0 0 10px}.au-wait{display:flex;align-items:center;justify-content:center;gap:8px;font-size:13.5px;color:#4b554e;padding:10px;border-radius:10px;background:#F5F8F5}
+.au-dot{width:8px;height:8px;border-radius:50%;background:#385545;animation:auPulse 1.4s ease-in-out infinite}@keyframes auPulse{0%,100%{opacity:.25}50%{opacity:1}}
+.au-codebox{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}.au-codebox summary{cursor:pointer;font-size:13.5px;color:#737C75;text-align:center;list-style:none}.au-codebox summary::-webkit-details-marker{display:none}.au-codebox form{margin-top:10px}
+.au-card .au-steps li span:last-child{text-align:left}
 </style>
 </body>
 </html>
