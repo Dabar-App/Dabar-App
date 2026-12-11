@@ -100,3 +100,12 @@ This is the Next.js (App Router) code that shows **NKJV** and **NIV** inside Dab
 - Commentary: Matthew Henry's Concise Commentary on the Whole Bible (1706, public domain; CrossWire SWORD module MHCC) in `mh/`, and the HistoricalChristian.Faith Commentaries Database in `cm/`.
 
 - **Points to Jesus**: key Old Testament verses linked to the New Testament passages that apply them to Jesus, verified against OpenBible.info cross-references (CC BY); notes from Matthew Henry's Concise Commentary and C. H. Spurgeon's Treasury of David (public domain), with links to Spurgeon's sermons on SpurgeonGems.org.
+
+### Email sign-in links and the home-screen app
+
+In Supabase, go to **Authentication → URL Configuration**:
+
+- **Site URL:** your live address, for example `https://dabar-app-tawny.vercel.app`
+- **Redirect URLs:** add `https://dabar-app-tawny.vercel.app/**` (the `/**` matters: sign-in links carry a short code after the address)
+
+On iPhone, the home-screen app and Safari keep separate storage, so a link opened in Safari can't sign in the app directly. Dabar handles this with a one-time handoff (`/api/handoff`, table `auth_handoff`): the app that asked for the link picks up the sign-in within a few seconds, even from another browser or device. Each handoff lasts 15 minutes and can be used once.

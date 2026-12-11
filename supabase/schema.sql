@@ -207,3 +207,20 @@ drop policy if exists "opens: record own" on public.app_opens;
 create policy "opens: record own" on public.app_opens for insert to anon, authenticated
   with check (user_id is null or user_id = auth.uid());
 -- No read policy: only the server (Insights page) can count these.
+
+-- ---------------------------------------------------------------------------
+-- Sign-in handoff: lets the home-screen app pick up a sign-in that finished in
+-- the browser (on iPhone the home-screen app and Safari keep separate storage).
+-- Only the server (service role) can touch this table. Rows last 15 minutes and
+-- each one can be claimed once.
+-- ---------------------------------------------------------------------------
+create table if not exists public.auth_handoff (
+  nonce text primary key check (nonce ~ '^[a-f0-9]{32,64}$'),
+  user_id uuid not null references auth.users on delete cascade,
+  refresh_token text,
+  claimed boolean not null default false,
+  created_at timestamptz not null default now()
+);
+alter table public.auth_handoff enable row level security;
+revoke all on public.auth_handoff from anon, authenticated;
+-- No policies on purpose: the app's users can never read or write it directly.

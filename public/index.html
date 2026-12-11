@@ -2598,7 +2598,9 @@ document.addEventListener('click',e=>{
  case 'au-open':openAuth(d.m||'new');break;
  case 'au-close':{const A=CL.auth;if(A.after==='ob'){ob.mode='solo';ob.step=3;renderOb();toast('You can join a group anytime from Community')}else{$('#ob').hidden=true;render(true)}break}
  case 'au-mode':CL.auth.mode=d.m;CL.auth.err='';renderAuth();break;
- case 'au-back':CL.auth.step='email';CL.auth.err='';renderAuth();break;
+ case 'au-back':CL.auth.step='email';CL.auth.err='';try{localStorage.removeItem(HOK)}catch(e){}renderAuth();break;
+ case 'ho-here':hoKeepHere();break;
+ case 'ho-reload':location.replace(location.pathname+'#home');location.reload();break;
  case 'au-resend':{const A=CL.auth;if(Date.now()<A.resendAt){A.err='You can ask for a new email in '+Math.ceil((A.resendAt-Date.now())/1000)+' seconds.';renderAuth();break}authSend();break}
  case 'cl-signout':closeSheet();toast('Signing out…');cloudSignOut();break;
  case 'cl-leave':sheet('Leave this group?',`<p>You'll stop seeing ${esc(S.user.group)}'s reflections and prayer requests. What you've already shared stays with the group. You can rejoin with the invitation code.</p><div class="row" style="gap:8px;margin-top:14px"><button class="btn" data-act="cl-leave-go">Leave group</button><button class="btn ghost" data-act="close-sheet">Stay</button></div>`);break;
@@ -2635,18 +2637,29 @@ const CL={on:false,sb:null,user:null,admin:false,stats:null,g:null,members:[],po
 const SAMPLE_IDS=new Set(['j1','j2','j3','j4','j5','f1','f2','f3','f4','f5','p1','p2','p3','p4','p5']);
 const loadScript=src=>new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s)});
 const withTimeout=(p,ms)=>Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),ms))]);
+const HOK='dabar-handoff';
+const hoNew=()=>{const a=new Uint8Array(16);crypto.getRandomValues(a);return[...a].map(x=>x.toString(16).padStart(2,'0')).join('')};
+function hoGet(){try{const o=JSON.parse(localStorage.getItem(HOK)||'null');return o&&o.n&&Date.now()-o.at<30*60e3?o:null}catch(e){return null}}
+async function hoApi(body,token){const r=await withTimeout(fetch('/api/handoff',{method:'POST',cache:'no-store',headers:Object.assign({'Content-Type':'application/json'},token?{Authorization:'Bearer '+token}:{}),body:JSON.stringify(body)}),8000);return r.ok?r.json():{}}
+async function hoClaim(){const o=hoGet();if(!o||!CL.on||CL.user)return false;try{const j=await hoApi({action:'claim',nonce:o.n});if(!j.refresh_token)return false;const {data,error}=await CL.sb.auth.refreshSession({refresh_token:j.refresh_token});if(error||!data||!data.session)return false;try{localStorage.removeItem(HOK)}catch(e){}if(o.after)CL.auth.after=o.after;return true}catch(e){return false}}
 async function cloudBoot(){
  try{
   const r=await withTimeout(fetch('/api/config',{cache:'no-store'}),5000);if(!r.ok)return;
   const j=await r.json();if(!j||!j.accounts||!j.url||!j.anonKey)return;
-  const H=location.hash||'';CL.linkErr=/error_description=/.test(H)?(/expired|invalid/i.test(decodeURIComponent(H))?'That sign-in link has expired or was already used. Please ask for a new one.':'That sign-in link didn\'t work. Please ask for a new one.'):'';CL.fromLink=/access_token=/.test(H);
+  const H=location.hash||'';CL.linkErr=/error_description=/.test(H)?(/expired|invalid/i.test(decodeURIComponent(H))?'That sign-in link has expired or was already used. Please ask for a new one.':'That sign-in link didn\'t work. Please ask for a new one.'):'';CL.fromLink=/access_token=/.test(H);const hn=(new URLSearchParams(location.search).get('h')||'').toLowerCase();
   if(!window.supabase)await withTimeout(loadScript('vendor/supabase.js'),10000);
   CL.sb=window.supabase.createClient(j.url,j.anonKey,{auth:{persistSession:true,autoRefreshToken:true,storageKey:'dabar-auth',detectSessionInUrl:true,flowType:'implicit'}});
   CL.on=true;
   const {data}=await CL.sb.auth.getSession();
-  if(CL.fromLink||CL.linkErr){try{history.replaceState(null,'',location.pathname+location.search+'#home')}catch(e){}}
-  if(data&&data.session){await cloudAfterLogin(data.session);if(CL.fromLink)CL.justLinked=true}
-  else{if(!S.user.onboarded)S=cleanState({user:{onboarded:false}});cloudRecordOpen()}
+  if(CL.fromLink||CL.linkErr||hn){try{history.replaceState(null,'',location.pathname+'#home')}catch(e){}}
+  if(data&&data.session){await cloudAfterLogin(data.session);
+   if(CL.fromLink){const mine=hoGet();
+    if(hn&&/^[a-f0-9]{32,64}$/.test(hn)&&!(mine&&mine.n===hn)){try{const j=await hoApi({action:'store',nonce:hn,refresh_token:data.session.refresh_token},data.session.access_token);if(j.ok)CL.ho={n:hn}}catch(e){}}
+    if(mine&&mine.n===hn){try{localStorage.removeItem(HOK)}catch(e){}}
+    if(!CL.ho)CL.justLinked=true}}
+  else{const o=hoGet();
+   if(o&&await hoClaim()){const r=await CL.sb.auth.getSession();if(r.data&&r.data.session){await cloudAfterLogin(r.data.session);CL.justLinked=true}}
+   else{if(!S.user.onboarded)S=cleanState({user:{onboarded:false}});if(o&&!CL.linkErr)CL.hoResume=o;cloudRecordOpen()}}
  }catch(e){CL.on=!!CL.sb}
 }
 function cleanState(base){const s=Object.assign(structuredClone(DEF),base||{});
@@ -2717,13 +2730,32 @@ async function cloudPrayer(title,body){if(!CL.g)throw new Error('Join a group fi
 async function cloudSignOut(){try{await cloudPush()}catch(e){}try{await CL.sb.auth.signOut()}catch(e){}try{localStorage.removeItem(KEY)}catch(e){}location.hash='home';location.reload()}
 
 /* sign-in / sign-up screen */
-function openAuth(mode,after){const A=CL.auth;if(mode)A.mode=mode;A.after=after||'';A.step='email';A.err='';if(!A.name&&S.user.name)A.name=S.user.name;closeSheet();$('#ob').hidden=false;$('#ob').classList.remove('ob-wide');renderAuth()}
+function openAuth(mode,after){const A=CL.auth;if(mode)A.mode=mode;A.retry=false;A.after=after||'';A.step='email';A.err='';if(!A.name&&S.user.name)A.name=S.user.name;closeSheet();$('#ob').hidden=false;$('#ob').classList.remove('ob-wide');renderAuth()}
 let authPoll=null;
-function authWatch(){clearInterval(authPoll);authPoll=setInterval(async()=>{if(!CL.on||CL.user||$('#ob').hidden||CL.auth.step!=='code'){clearInterval(authPoll);return}try{const {data}=await CL.sb.auth.getSession();if(data&&data.session){clearInterval(authPoll);window.dispatchEvent(new StorageEvent('storage',{key:'dabar-auth',newValue:'1'}))}}catch(e){}},3000)}
+let authBusy=false;
+async function authTick(){if(!CL.on||CL.user||$('#ob').hidden||CL.auth.step!=='code'){clearInterval(authPoll);return}if(authBusy)return;authBusy=true;
+ try{let {data}=await CL.sb.auth.getSession();if(!(data&&data.session)&&await hoClaim())data=(await CL.sb.auth.getSession()).data;
+  if(data&&data.session){clearInterval(authPoll);window.dispatchEvent(new StorageEvent('storage',{key:'dabar-auth',newValue:'1'}))}}catch(e){}authBusy=false}
+function authWatch(){clearInterval(authPoll);authPoll=setInterval(authTick,3000)}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(CL.auth&&CL.auth.step==='code')authTick();if(CL.ho)hoLandTick()}});
+/* The browser that opened the email link, when the sign-in was started somewhere else (e.g. the iPhone home-screen app) */
+let hoLandPoll=null;
+function hoLanding(){const st=CL.ho.state||'wait';
+ const h=st==='done'?`<div class="lg-authwrap"><img src="img/logo.webp" alt="Dabar Study Bible" class="lg-auth" width="480" height="467"></div><div class="au-mail au-ok">${ic('check')}</div><h1 class="au-h">All set!</h1><p class="lead" style="margin:0 0 14px">You're signed in on the Dabar app. You can close this page and keep going there.</p><button class="btn" style="width:100%" data-act="ho-reload">Use Dabar in this browser too</button>`
+ :`<div class="lg-authwrap"><img src="img/logo.webp" alt="Dabar Study Bible" class="lg-auth" width="480" height="467"></div><div class="au-mail au-ok">${ic('check')}</div><h1 class="au-h">Your email is confirmed</h1><p class="lead" style="margin:0 0 14px">Go back to the Dabar app or page where you signed up. It will sign you in by itself.</p>
+  <ol class="ins-steps au-steps"><li><span class="ins-n">1</span><span>Leave this page (on iPhone, swipe up or tap your home screen).</span></li><li><span class="ins-n">2</span><span>Open <b>Dabar</b> again. You'll be signed in within a few seconds.</span></li></ol>
+  <div class="au-wait"><span class="au-dot"></span> Waiting for the app to pick it up…</div>
+  <button class="link au-later" data-act="ho-here">Or keep using Dabar here, in this browser</button>`;
+ $('#ob').hidden=false;$('#ob').classList.remove('ob-wide');$('#ob').innerHTML=`<div class="ob-card fade au-card">${h}</div>`}
+async function hoLandTick(){if(!CL.ho||CL.ho.state==='done')return;try{const j=await hoApi({action:'status',nonce:CL.ho.n});
+  if(j.state==='claimed'){clearInterval(hoLandPoll);CL.ho.state='done';try{await CL.sb.auth.signOut({scope:'local'})}catch(e){}try{localStorage.removeItem(KEY)}catch(e){}CL.user=null;hoLanding()}
+  else if(j.state==='none'){clearInterval(hoLandPoll);CL.ho=null;$('#ob').hidden=true;render(true);if(!S.user.onboarded){openOb();ob.step=2;ob.name=S.user.name;renderOb()}else toast('Welcome, '+(S.user.name||'friend')+'. You\'re signed in.')}}catch(e){}}
+function hoLandStart(){hoLanding();clearInterval(hoLandPoll);hoLandPoll=setInterval(hoLandTick,2500);setTimeout(()=>{if(CL.ho&&CL.ho.state!=='done')hoKeepHere()},10*60e3)}
+async function hoKeepHere(){const n=CL.ho&&CL.ho.n;clearInterval(hoLandPoll);CL.ho=null;try{const {data}=await CL.sb.auth.getSession();if(n&&data&&data.session)await hoApi({action:'cancel',nonce:n},data.session.access_token)}catch(e){}$('#ob').hidden=true;render(true);if(!S.user.onboarded){openOb();ob.step=2;ob.name=S.user.name;renderOb()}else toast('Welcome, '+(S.user.name||'friend')+'. You\'re signed in.')}
 function renderAuth(){const A=CL.auth,logo=`<div class="lg-authwrap"><img src="img/logo.webp" alt="Dabar Study Bible" class="lg-auth" width="480" height="467"></div>`;
  const err=A.err?`<p class="au-err" role="alert">${esc(A.err)}</p>`:'';
  let h='';
- if(A.step==='email')h=`${logo}<h1 class="au-h">${A.mode==='new'?'Create your free account':'Welcome back'}</h1><p class="lead" style="margin:0 0 16px">${A.mode==='new'?'Free. For your Discipleship / Small Group, and to keep your journal safe on any phone or computer.':'Sign in to pick up where you left off.'}</p>
+ if(A.step==='email')h=A.retry?`${logo}<h1 class="au-h">Let's send a fresh link</h1><p class="lead" style="margin:0 0 16px">That link has already been used or has expired. Each link works once, for a short time. Some email apps open links early to check them, which can use them up.</p><form data-auth="email">${A.mode==='new'?`<label class="f" for="au-name">Your first name</label><input type="text" id="au-name" required autocomplete="given-name" value="${esc(A.name)}" maxlength="60">`:''}<label class="f" for="au-email">Email</label><input type="email" id="au-email" required autocomplete="email" inputmode="email" value="${esc(A.email)}" placeholder="you@example.com">${err}<button class="btn" style="margin-top:16px;width:100%" type="submit" ${A.busy?'disabled':''}>${A.busy?'Sending…':'Email me a new link'}</button></form><p class="tiny muted" style="margin:12px 0 0">Tip: tap the newest email only, and only once.</p><p class="tiny muted" style="margin:6px 0 0">Need help? ${mailLink('Help signing in')}</p><button class="link au-later" data-act="au-close">Not now, keep reading without an account</button>`:`${logo}<h1 class="au-h">${A.mode==='new'?'Create your free account':'Welcome back'}</h1><p class="lead" style="margin:0 0 16px">${A.mode==='new'?'Free. For your Discipleship / Small Group, and to keep your journal safe on any phone or computer.':'Sign in to pick up where you left off.'}</p>
   <div class="au-seg" role="tablist"><button role="tab" aria-selected="${A.mode==='new'}" data-act="au-mode" data-m="new">I'm new</button><button role="tab" aria-selected="${A.mode==='in'}" data-act="au-mode" data-m="in">I have an account</button></div>
   <form data-auth="email">${A.mode==='new'?`<label class="f" for="au-name">Your first name</label><input type="text" id="au-name" required autocomplete="given-name" value="${esc(A.name)}" maxlength="60">`:''}<label class="f" for="au-email">Email</label><input type="email" id="au-email" required autocomplete="email" inputmode="email" value="${esc(A.email)}" placeholder="you@example.com">${err}
   <button class="btn" style="margin-top:16px;width:100%" type="submit" ${A.busy?'disabled':''}>${A.busy?'Sending…':'Email me a sign-in link'}</button></form>
@@ -2731,7 +2763,7 @@ function renderAuth(){const A=CL.auth,logo=`<div class="lg-authwrap"><img src="i
   <button class="link au-later" data-act="au-close">Not now, keep reading without an account</button>
   <div class="au-priv">${ic('lock')}<span>Your journal, notes and highlights are private to you. What you share in a Discipleship / Small Group is seen only by its members. We use your email only to sign you in.</span></div>`;
  else h=`${logo}<div class="au-mail">${ic('chat')}</div><h1 class="au-h">Check your email</h1><p class="lead" style="margin:0 0 14px">We sent a link to <b>${esc(A.email)}</b>.</p>
-  <ol class="ins-steps au-steps"><li><span class="ins-n">1</span><span>Open the email from <b>Dabar</b> (or "Supabase Auth"). Check Spam if it isn't there in a minute.</span></li><li><span class="ins-n">2</span><span>Tap <b>Confirm email address</b>.</span></li><li><span class="ins-n">3</span><span>Dabar opens and you're signed in. This screen updates by itself.</span></li></ol>${err}
+  <ol class="ins-steps au-steps"><li><span class="ins-n">1</span><span>Open the email from <b>Dabar</b> (or "Supabase Auth"). Check Spam if it isn't there in a minute.</span></li><li><span class="ins-n">2</span><span>Tap <b>Confirm email address</b>.</span></li><li><span class="ins-n">3</span><span>Then come back here. This screen signs you in by itself, even if the link opened in another browser or on another device.</span></li></ol>${err}
   <div class="au-wait"><span class="au-dot"></span> Waiting for you to tap the link…</div>
   <div class="row between" style="margin-top:14px"><button class="link" data-act="au-back">Use a different email</button><button class="link" data-act="au-resend">Send the email again</button></div>
   <details class="au-codebox" ${A.err&&/code/i.test(A.err)?'open':''}><summary>Got a 6-digit code instead?</summary><form data-auth="code"><input type="text" id="au-code" required inputmode="numeric" autocomplete="one-time-code" maxlength="10" pattern="[0-9 ]*" class="au-code" placeholder="123456" aria-label="6-digit code"><button class="btn" style="margin-top:10px;width:100%" type="submit" ${A.busy?'disabled':''}>${A.busy?'Checking…':'Continue'}</button></form></details>
@@ -2741,10 +2773,11 @@ async function authSend(){const A=CL.auth;A.err='';
  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(A.email)){A.err='Please enter a valid email address.';renderAuth();return}
  if(A.mode==='new'&&!A.name.trim()){A.err='Please tell us your first name.';renderAuth();return}
  A.busy=true;renderAuth();
- const {error}=await CL.sb.auth.signInWithOtp({email:A.email,options:{shouldCreateUser:A.mode==='new',data:A.mode==='new'?{name:A.name.trim()}:undefined,emailRedirectTo:location.origin+location.pathname}});
+ const prev=hoGet(),n=prev&&prev.email===A.email?prev.n:hoNew();try{localStorage.setItem(HOK,JSON.stringify({n,at:Date.now(),email:A.email,name:A.name||'',mode:A.mode,after:A.after||''}))}catch(e){}
+ const {error}=await CL.sb.auth.signInWithOtp({email:A.email,options:{shouldCreateUser:A.mode==='new',data:A.mode==='new'?{name:A.name.trim()}:undefined,emailRedirectTo:location.origin+location.pathname+'?h='+n}});
  A.busy=false;
  if(error){A.err=/signup|not allowed|not found/i.test(error.message)?'We couldn\'t find an account with that email. Tap "I\'m new" to create one.':errMsg(error);renderAuth();return}
- A.step='code';A.resendAt=Date.now()+60000;renderAuth();authWatch()}
+ A.step='code';A.retry=false;A.resendAt=Date.now()+60000;renderAuth();authWatch()}
 async function authVerify(code){const A=CL.auth;A.err='';const token=code.replace(/\D/g,'');
  if(token.length<6){A.err='Enter the 6-digit code from the email.';renderAuth();return}
  A.busy=true;renderAuth();
@@ -2859,7 +2892,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#sheetWrap').hi
 window.addEventListener('hashchange',()=>{if(JE)closeEditor();if(route()!=='bible')sel=new Set();if(!$('#sheetWrap').hidden)closeSheet();render()});
 
 cloudBoot().finally(()=>{render();
-setTimeout(()=>{const s=$('#splash');s.style.opacity=0;setTimeout(()=>s.remove(),500);if(CL.linkErr){toast(CL.linkErr);openAuth('new')}else if(!S.user.onboarded){openOb();if(CL.user){ob.step=2;ob.name=S.user.name;renderOb()}}else if(CL.justLinked)toast('Welcome, '+(S.user.name||'friend')+'. You\'re signed in.')},650)});
+setTimeout(()=>{const s=$('#splash');s.style.opacity=0;setTimeout(()=>s.remove(),500);if(CL.ho){hoLandStart()}else if(CL.linkErr&&!CL.user){const o=hoGet()||{};openAuth(o.mode||'new',o.after||'');Object.assign(CL.auth,{retry:true,email:o.email||CL.auth.email||'',name:o.name||CL.auth.name||''});renderAuth()}else if(CL.hoResume&&!CL.user){const o=CL.hoResume;openAuth(o.mode||'new',o.after||'');Object.assign(CL.auth,{email:o.email,name:o.name||'',step:'code',resendAt:o.at+60000});renderAuth();authWatch();authTick()}else if(!S.user.onboarded){openOb();if(CL.user){ob.step=2;ob.name=S.user.name;renderOb()}}else if(CL.justLinked)toast('Welcome, '+(S.user.name||'friend')+'. You\'re signed in.')},650)});
 }
 </script>
 <style>
@@ -3766,6 +3799,7 @@ svg.sp,svg[aria-hidden="true"],.ob-art,.band-art,[class*="art"] svg{pointer-even
 .hs-steps li:not(:last-child)::after{content:"";position:absolute;left:11.5px;top:26px;bottom:2px;width:1px;background:#DCE6DA}
 .hs-steps b{display:block;font-size:15px;color:#253D30}.hs-steps span{display:block;font-size:14px;color:#5B655E;line-height:1.45}
 .gs-first{background:#F8F5EE;border:1px solid #EDE5D3;border-radius:16px;padding:12px 14px;margin:0 0 6px}
+.au-ok{background:#E3EFE1!important;color:#2F5240}.au-ok .ico{color:#2F5240}
 </style>
 </body>
 </html>
