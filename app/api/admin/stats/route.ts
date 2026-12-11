@@ -49,6 +49,35 @@ export async function GET(req: Request) {
       count("group_prayers"),
     ]);
 
+    // App opens (visits by signed-in people): totals, unique people, installed-app share, per day.
+    const opensSince = async (since: number) => {
+      const { data, error } = await db
+        .from("app_opens")
+        .select("user_id,opened_at,mode")
+        .gte("opened_at", iso(since))
+        .order("opened_at", { ascending: true })
+        .limit(50000);
+      if (error) throw error;
+      return data || [];
+    };
+    const opens30 = await opensSince(now - 30 * DAY);
+    const inLast = (ms: number) => opens30.filter((o) => Date.parse(String(o.opened_at)) >= now - ms);
+    const uniq = (rows: { user_id: string }[]) => new Set(rows.map((r) => r.user_id)).size;
+    const o1 = inLast(DAY), o7 = inLast(7 * DAY);
+    const opensPerDay: Record<string, number> = {};
+    for (let i = 29; i >= 0; i--) opensPerDay[iso(now - i * DAY).slice(0, 10)] = 0;
+    for (const o of opens30) {
+      const d = String(o.opened_at).slice(0, 10);
+      if (d in opensPerDay) opensPerDay[d]++;
+    }
+    const appShare = opens30.length ? Math.round((opens30.filter((o) => o.mode === "app").length / opens30.length) * 100) : 0;
+    const visits = {
+      today: o1.length, week: o7.length, month: opens30.length,
+      peopleToday: uniq(o1), peopleWeek: uniq(o7), peopleMonth: uniq(opens30),
+      appShare,
+      perDay: Object.entries(opensPerDay).map(([date, n]) => ({ date, n })),
+    };
+
     // Sign-ups per day for the last 30 days (dates only).
     const { data: recentRows, error: e1 } = await db
       .from("profiles")
@@ -77,6 +106,7 @@ export async function GET(req: Request) {
         asOf: iso(now),
         users: { total, new7, new30, active1, active7, active30 },
         groups: { total: groups, members, posts, prayers },
+        visits,
         signupsPerDay: Object.entries(perDay).map(([date, n]) => ({ date, n })),
         latest: latest || [],
       },
