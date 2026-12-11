@@ -1,0 +1,189 @@
+-- Dabar Study Bible: accounts, private sync and private Discipleship / Small Groups.
+-- Run this once in Supabase: Dashboard -> SQL Editor -> New query -> paste -> Run.
+-- Safe to re-run: it uses "if not exists" and replaces functions and policies.
+--
+-- Privacy rules enforced by the database (Row Level Security):
+--   * profiles, user_state: each person can only read and change their own row.
+--   * groups, group_members, group_posts, group_prayers, prayer_prayed:
+--     only members of that group can read them. Joining needs the invite code.
+--   * Members see each other's display name only, never each other's email.
+--   * The admin insights page uses a server-only key to count users. It never reads
+--     journals, notes or group content.
+
+create extension if not exists pgcrypto;
+
+-- ---------- Profiles (one per account) ----------
+create table if not exists public.profiles (
+  id uuid primary key references auth.users on delete cascade,
+  email text not null,
+  name text,
+  created_at timestamptz not null default now(),
+  last_seen_at timestamptz not null default now()
+);
+alter table public.profiles enable row level security;
+
+drop policy if exists "profiles: read own" on public.profiles;
+create policy "profiles: read own" on public.profiles for select using (id = auth.uid());
+drop policy if exists "profiles: update own" on public.profiles;
+create policy "profiles: update own" on public.profiles for update using (id = auth.uid()) with check (id = auth.uid());
+
+-- Create a profile automatically when someone signs up.
+create or replace function public.handle_new_user() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  insert into public.profiles (id, email, name)
+  values (new.id, new.email, nullif(trim(coalesce(new.raw_user_meta_data->>'name', '')), ''))
+  on conflict (id) do nothing;
+  return new;
+end $$;
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created after insert on auth.users
+  for each row execute function public.handle_new_user();
+
+-- ---------- Private app data (journal, notes, highlights, tracker) ----------
+create table if not exists public.user_state (
+  user_id uuid primary key references auth.users on delete cascade,
+  data jsonb not null default '{}'::jsonb,
+  updated_at timestamptz not null default now()
+);
+alter table public.user_state enable row level security;
+drop policy if exists "state: own only" on public.user_state;
+create policy "state: own only" on public.user_state for all
+  using (user_id = auth.uid()) with check (user_id = auth.uid());
+
+-- ---------- Discipleship / Small Groups ----------
+create table if not exists public.groups (
+  id uuid primary key default gen_random_uuid(),
+  name text not null check (char_length(name) between 2 and 80),
+  invite_code text not null unique,
+  created_by uuid references auth.users on delete set null,
+  created_at timestamptz not null default now()
+);
+create table if not exists public.group_members (
+  group_id uuid not null references public.groups on delete cascade,
+  user_id uuid not null references auth.users on delete cascade,
+  display_name text not null check (char_length(display_name) between 1 and 60),
+  role text not null default 'member' check (role in ('leader','member')),
+  joined_at timestamptz not null default now(),
+  primary key (group_id, user_id)
+);
+create table if not exists public.group_posts (
+  id uuid primary key default gen_random_uuid(),
+  group_id uuid not null references public.groups on delete cascade,
+  user_id uuid not null default auth.uid() references auth.users on delete cascade,
+  ref text check (char_length(ref) <= 80),
+  kind text check (char_length(kind) <= 40),
+  body text not null check (char_length(body) between 1 and 5000),
+  created_at timestamptz not null default now()
+);
+create table if not exists public.group_prayers (
+  id uuid primary key default gen_random_uuid(),
+  group_id uuid not null references public.groups on delete cascade,
+  user_id uuid not null default auth.uid() references auth.users on delete cascade,
+  title text not null check (char_length(title) between 1 and 140),
+  body text check (char_length(body) <= 3000),
+  answered boolean not null default false,
+  answered_at timestamptz,
+  testimony text check (char_length(testimony) <= 3000),
+  created_at timestamptz not null default now()
+);
+create table if not exists public.prayer_prayed (
+  prayer_id uuid not null references public.group_prayers on delete cascade,
+  user_id uuid not null default auth.uid() references auth.users on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (prayer_id, user_id)
+);
+create index if not exists group_members_user_idx on public.group_members (user_id);
+create index if not exists group_posts_group_idx on public.group_posts (group_id, created_at desc);
+create index if not exists group_prayers_group_idx on public.group_prayers (group_id, created_at desc);
+
+alter table public.groups enable row level security;
+alter table public.group_members enable row level security;
+alter table public.group_posts enable row level security;
+alter table public.group_prayers enable row level security;
+alter table public.prayer_prayed enable row level security;
+
+-- Is the signed-in person a member of this group?
+create or replace function public.is_member(g uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.group_members where group_id = g and user_id = auth.uid());
+$$;
+
+drop policy if exists "groups: members read" on public.groups;
+create policy "groups: members read" on public.groups for select using (public.is_member(id));
+drop policy if exists "groups: leader renames" on public.groups;
+create policy "groups: leader renames" on public.groups for update using (
+  exists (select 1 from public.group_members m where m.group_id = id and m.user_id = auth.uid() and m.role = 'leader'));
+
+drop policy if exists "members: members read" on public.group_members;
+create policy "members: members read" on public.group_members for select using (public.is_member(group_id));
+drop policy if exists "members: leave" on public.group_members;
+create policy "members: leave" on public.group_members for delete using (user_id = auth.uid());
+drop policy if exists "members: rename self" on public.group_members;
+create policy "members: rename self" on public.group_members for update using (user_id = auth.uid()) with check (user_id = auth.uid());
+
+drop policy if exists "posts: members read" on public.group_posts;
+create policy "posts: members read" on public.group_posts for select using (public.is_member(group_id));
+drop policy if exists "posts: members write" on public.group_posts;
+create policy "posts: members write" on public.group_posts for insert with check (user_id = auth.uid() and public.is_member(group_id));
+drop policy if exists "posts: author edits" on public.group_posts;
+create policy "posts: author edits" on public.group_posts for update using (user_id = auth.uid());
+drop policy if exists "posts: author deletes" on public.group_posts;
+create policy "posts: author deletes" on public.group_posts for delete using (user_id = auth.uid());
+
+drop policy if exists "prayers: members read" on public.group_prayers;
+create policy "prayers: members read" on public.group_prayers for select using (public.is_member(group_id));
+drop policy if exists "prayers: members write" on public.group_prayers;
+create policy "prayers: members write" on public.group_prayers for insert with check (user_id = auth.uid() and public.is_member(group_id));
+drop policy if exists "prayers: author edits" on public.group_prayers;
+create policy "prayers: author edits" on public.group_prayers for update using (user_id = auth.uid());
+drop policy if exists "prayers: author deletes" on public.group_prayers;
+create policy "prayers: author deletes" on public.group_prayers for delete using (user_id = auth.uid());
+
+drop policy if exists "prayed: members read" on public.prayer_prayed;
+create policy "prayed: members read" on public.prayer_prayed for select using (
+  exists (select 1 from public.group_prayers p where p.id = prayer_id and public.is_member(p.group_id)));
+drop policy if exists "prayed: members add" on public.prayer_prayed;
+create policy "prayed: members add" on public.prayer_prayed for insert with check (
+  user_id = auth.uid() and exists (select 1 from public.group_prayers p where p.id = prayer_id and public.is_member(p.group_id)));
+drop policy if exists "prayed: undo own" on public.prayer_prayed;
+create policy "prayed: undo own" on public.prayer_prayed for delete using (user_id = auth.uid());
+
+-- Create a group: the creator becomes its leader. Returns the group with its invite code.
+create or replace function public.create_group(p_name text, p_display text)
+returns table (id uuid, name text, invite_code text)
+language plpgsql security definer set search_path = public as $$
+declare g public.groups; code text;
+begin
+  if auth.uid() is null then raise exception 'Please sign in first'; end if;
+  loop
+    code := upper(substr(regexp_replace(trim(p_name), '[^A-Za-z]', '', 'g') || 'WORD', 1, 5))
+            || '-' || upper(substr(encode(gen_random_bytes(4), 'hex'), 1, 5));
+    exit when not exists (select 1 from public.groups where groups.invite_code = code);
+  end loop;
+  insert into public.groups (name, invite_code, created_by) values (trim(p_name), code, auth.uid()) returning * into g;
+  insert into public.group_members (group_id, user_id, display_name, role)
+    values (g.id, auth.uid(), coalesce(nullif(trim(p_display), ''), 'Member'), 'leader');
+  return query select g.id, g.name, g.invite_code;
+end $$;
+
+-- Join a group with its invite code (case-insensitive).
+create or replace function public.join_group(p_code text, p_display text)
+returns table (id uuid, name text, invite_code text, role text)
+language plpgsql security definer set search_path = public as $$
+declare g public.groups;
+begin
+  if auth.uid() is null then raise exception 'Please sign in first'; end if;
+  select * into g from public.groups where upper(groups.invite_code) = upper(trim(p_code));
+  if g.id is null then raise exception 'That invitation code was not found'; end if;
+  insert into public.group_members (group_id, user_id, display_name, role)
+    values (g.id, auth.uid(), coalesce(nullif(trim(p_display), ''), 'Member'), 'member')
+    on conflict (group_id, user_id) do nothing;
+  return query select g.id, g.name, g.invite_code,
+    (select m.role from public.group_members m where m.group_id = g.id and m.user_id = auth.uid());
+end $$;
+
+revoke all on function public.create_group(text, text) from public, anon;
+revoke all on function public.join_group(text, text) from public, anon;
+grant execute on function public.create_group(text, text) to authenticated;
+grant execute on function public.join_group(text, text) to authenticated;
