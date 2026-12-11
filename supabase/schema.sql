@@ -224,3 +224,18 @@ create table if not exists public.auth_handoff (
 alter table public.auth_handoff enable row level security;
 revoke all on public.auth_handoff from anon, authenticated;
 -- No policies on purpose: the app's users can never read or write it directly.
+
+-- ---------------------------------------------------------------------------
+-- Access grants. Since 2026, new Supabase projects no longer give the app's
+-- roles automatic access to new tables, so it is granted here explicitly.
+-- Row Level Security (above) still decides which rows each person can see.
+-- ---------------------------------------------------------------------------
+grant usage on schema public to anon, authenticated, service_role;
+grant select, insert, update, delete on
+  public.profiles, public.user_state, public.groups, public.group_members,
+  public.group_posts, public.group_prayers, public.prayer_prayed
+  to authenticated;
+grant insert on public.app_opens to anon, authenticated;
+grant all on all tables in schema public to service_role;
+grant usage, select on all sequences in schema public to anon, authenticated, service_role;
+revoke all on public.auth_handoff from anon, authenticated;
