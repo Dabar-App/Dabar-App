@@ -4,6 +4,10 @@ const nextConfig = {
   async rewrites() {
     return { beforeFiles: [{ source: '/', destination: '/index.html' }] };
   },
+  // dabarstudybible.com/admin opens the Insights page (sign-in first if needed).
+  async redirects() {
+    return [{ source: '/admin', destination: '/#admin', permanent: false }];
+  },
   async headers() {
     return [
       { source: '/:file(bible-web|bible-kjv|xrefs|map-land|paras).json', headers: [{ key: 'Cache-Control', value: 'public, max-age=86400' }] },

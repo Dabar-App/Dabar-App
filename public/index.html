@@ -2403,7 +2403,7 @@ function renderOb(){
   <span class="chip-ey"><span class="chip-ic">${ic('spark')}</span>A Bible study companion for you and your group</span>
   <h1 class="ob-h">Open the Word.<br><em>Understand</em> it.<br>Grow together.</h1>
   <p class="h-lead">A calm, beautiful space to read Scripture in its context, explore the original words, reflect honestly and encourage one another.</p>
-  <div class="row" style="gap:12px;margin-top:26px"><button class="btn big" data-act="ob-next">Begin your journey ${ARROWB}</button><button class="btn big ghost" data-act="ob-invite">${ic('users')} I have an invite code</button></div>${CL.on&&!CL.user?`<p class="ob-signin">Already have an account? <button class="linkbtn" data-act="au-open" data-m="in">Sign in</button></p>`:''}
+  ${CL.required&&!CL.user?`<div class="row" style="gap:12px;margin-top:26px"><button class="btn big" data-act="au-open" data-m="new">Create your free account ${ARROWB}</button><button class="btn big ghost" data-act="au-open" data-m="in">Sign in</button></div><p class="ob-signin">Have an invite code from your group? Create your account first, then enter it.</p>`:`<div class="row" style="gap:12px;margin-top:26px"><button class="btn big" data-act="ob-next">Begin your journey ${ARROWB}</button><button class="btn big ghost" data-act="ob-invite">${ic('users')} I have an invite code</button></div>${CL.on&&!CL.user?`<p class="ob-signin">Already have an account? <button class="linkbtn" data-act="au-open" data-m="in">Sign in</button></p>`:''}`}
   <div class="pillars"><div><span class="pi" style="background:var(--sage)">${ic('book')}</span><b>Understand</b><span>Context, authors and original words</span></div><div><span class="pi" style="background:var(--lav);color:#385545">${ic('search')}</span><b>Discern</b><span>Test every idea through Scripture</span></div><div><span class="pi" style="background:var(--peach);color:#385545">${ic('heart')}</span><b>Apply</b><span>Reflect, journal and grow together</span></div></div>
   <div class="trust"><span>${ic('lock')} Private by default</span><span>${ic('check')} No streaks or pressure</span><span>${ic('check')} Made for small groups</span></div>
  </div><div class="ob-art ob-art2">${photo('welcome','Sunlight through olive trees','ph-welcome')}<figure class="ob-verse"><blockquote class="scripture">"The fear of the LORD is the beginning of knowledge."</blockquote><figcaption>Proverbs 1:7</figcaption></figure></div></div>`;
@@ -2596,7 +2596,8 @@ document.addEventListener('click',e=>{
  case 'vd-ctx':{const c=$('#vdctx');if(c)c.scrollIntoView({block:'start',behavior:RM()?'auto':'smooth'});break}
  case 'vd-share':{const x=todayCV(),txt=`"${x.text}" (${cvRef(x)}, WEB)\n\nIn context: ${x.means}`;if(navigator.share){navigator.share({title:cvRef(x),text:txt}).catch(()=>{})}else if(navigator.clipboard){navigator.clipboard.writeText(txt).then(()=>toast('Copied, ready to paste')).catch(()=>toast('Could not copy'))}break}
  case 'au-open':openAuth(d.m||'new');break;
- case 'au-close':{const A=CL.auth;if(A.after==='ob'){ob.mode='solo';ob.step=3;renderOb();toast('You can join a group anytime from Community')}else if(!S.user.onboarded){ob.step=0;renderOb()}else{$('#ob').hidden=true;render(true)}break}
+ case 'ad-signin':openAuth('in','admin');break;
+ case 'au-close':{const A=CL.auth;if(CL.required&&!CL.user&&A.after!=='admin'){openOb()}else if(A.after==='admin'){$('#ob').hidden=true;render(true)}else if(A.after==='ob'){ob.mode='solo';ob.step=3;renderOb();toast('You can join a group anytime from Community')}else if(!S.user.onboarded){ob.step=0;renderOb()}else{$('#ob').hidden=true;render(true)}break}
  case 'au-mode':CL.auth.mode=d.m;CL.auth.err='';renderAuth();break;
  case 'au-back':CL.auth.step='email';CL.auth.err='';try{localStorage.removeItem(HOK)}catch(e){}renderAuth();break;
  case 'ho-here':hoKeepHere();break;
@@ -2616,7 +2617,7 @@ document.addEventListener('click',e=>{
  case 'ob-next':if(ob.step===3&&ob.mode==='solo'){S.user.mode='solo'}if(ob.step===2&&ob.mode==='group'&&CL.on&&!CL.user){openAuth('new','ob');break}ob.step++;renderOb();break;
  case 'ob-back':ob.step=Math.max(0,ob.step-1);renderOb();break;
  case 'ob-skip':ob.step=1;renderOb();break;
- case 'ob-invite':ob.mode='group';ob.step=1;renderOb();break;
+ case 'ob-invite':if(CL.required&&!CL.user){openAuth('new','ob');break}ob.mode='group';ob.step=1;renderOb();break;
  case 'breathe-go':{const pz=$('#pause');if(pz){pz.scrollIntoView({block:'center',behavior:RM()?'auto':'smooth'});setTimeout(()=>{if(!breatheT)startBreathe()},RM()?0:500)}break}
  case 'ob-mode':ob.mode=d.m;renderOb();break;
  case 'ob-finish':S.depth=ob.depth||'guided';if(ob.plan!=null)S.plan={b:ob.plan};S.user.onboarded=true;save();$('#ob').hidden=true;location.hash='home';render();break;
@@ -2645,7 +2646,7 @@ async function hoClaim(){const o=hoGet();if(!o||!CL.on||CL.user)return false;try
 async function cloudBoot(){
  try{
   const r=await withTimeout(fetch('/api/config',{cache:'no-store'}),5000);if(!r.ok)return;
-  const j=await r.json();if(!j||!j.accounts||!j.url||!j.anonKey)return;
+  const j=await r.json();if(!j||!j.accounts||!j.url||!j.anonKey)return;CL.required=!!j.accountRequired;CL.code=!!j.emailCode;
   const H=location.hash||'';CL.linkErr=/error_description=/.test(H)?(/expired|invalid/i.test(decodeURIComponent(H))?'That sign-in link has expired or was already used. Please ask for a new one.':'That sign-in link didn\'t work. Please ask for a new one.'):'';CL.fromLink=/access_token=/.test(H);const hn=(new URLSearchParams(location.search).get('h')||'').toLowerCase();
   if(!window.supabase)await withTimeout(loadScript('vendor/supabase.js'),10000);
   CL.sb=window.supabase.createClient(j.url,j.anonKey,{auth:{persistSession:true,autoRefreshToken:true,storageKey:'dabar-auth',detectSessionInUrl:true,flowType:'implicit'}});
@@ -2694,9 +2695,9 @@ function cloudQueue(){if(!CL.user)return;clearTimeout(pushT);pushT=setTimeout(cl
 function cloudPush(){if(!CL.user)return Promise.resolve();clearTimeout(pushT);
  return CL.sb.from('user_state').upsert({user_id:CL.user.id,data:S,updated_at:new Date().toISOString()}).then(({error})=>{if(error)console.warn('sync',error.message)},()=>{})}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&CL.user)cloudPush()});
-window.addEventListener('storage',async e=>{if(e.key!=='dabar-auth'||!CL.on||CL.user||!e.newValue)return;try{const {data}=await CL.sb.auth.getSession();if(data&&data.session){const after=CL.auth.after;await cloudAfterLogin(data.session);render(true);if(after==='ob'){ob.step=3;ob.mode='group';ob.name=S.user.name;$('#ob').hidden=false;renderOb()}else if(!S.user.onboarded){openOb();ob.step=2;ob.name=S.user.name;renderOb()}else{$('#ob').hidden=true;toast('Signed in. Welcome, '+(S.user.name||'friend')+'!')}}}catch(er){}});
+window.addEventListener('storage',async e=>{if(e.key!=='dabar-auth'||!CL.on||CL.user||!e.newValue)return;try{const {data}=await CL.sb.auth.getSession();if(data&&data.session){const after=CL.auth.after;await cloudAfterLogin(data.session);render(true);if(after==='admin'||route()==='admin'){$('#ob').hidden=true;if(!S.user.onboarded){S.user.onboarded=true;save()}render(true)}else if(after==='ob'){ob.step=3;ob.mode='group';ob.name=S.user.name;$('#ob').hidden=false;renderOb()}else if(!S.user.onboarded){openOb();ob.step=2;ob.name=S.user.name;renderOb()}else{$('#ob').hidden=true;toast('Signed in. Welcome, '+(S.user.name||'friend')+'!')}}}catch(er){}});
 async function cloudCheckAdmin(){try{const {data}=await CL.sb.auth.getSession();const tok=data&&data.session&&data.session.access_token;if(!tok)return;
- const m=await fetch('/api/admin/me',{headers:{Authorization:'Bearer '+tok},cache:'no-store'});const mj=m.ok?await m.json():{};if(!mj.admin)return;
+ const m=await fetch('/api/admin/me',{headers:{Authorization:'Bearer '+tok},cache:'no-store'});const mj=m.ok?await m.json():{};CL.adminChecked=true;if(!mj.admin){if(route()==='admin')render(true);return}if(route()==='admin')render(true);
  CL.admin=true;CL.statsErr='';const r=await fetch('/api/admin/stats',{headers:{Authorization:'Bearer '+tok},cache:'no-store'});if(r.ok){CL.stats=await r.json()}else{CL.statsErr='The insights could not load right now. If this keeps happening, make sure the latest database setup (schema.sql) has been run in Supabase.'}if(route()==='admin')render(true)}catch(e){}}
 const MCOL=['lav','peach','butter','euc','sage'];
 function colFor(id){let h=0;for(const ch of id)h=(h*31+ch.charCodeAt(0))>>>0;return MCOL[h%MCOL.length]}
@@ -2756,13 +2757,18 @@ async function hoKeepHere(){const n=CL.ho&&CL.ho.n;clearInterval(hoLandPoll);CL.
 function renderAuth(){const A=CL.auth,logo=`<div class="lg-authwrap"><img src="img/logo.webp" alt="Dabar Study Bible" class="lg-auth" width="480" height="467"></div>`;
  const err=A.err?`<p class="au-err" role="alert">${esc(A.err)}</p>`:'';
  let h='';
- if(A.step==='email')h=A.retry?`${logo}<h1 class="au-h">Let's send a fresh link</h1><p class="lead" style="margin:0 0 16px">That link has already been used or has expired. Each link works once, for a short time. Some email apps open links early to check them, which can use them up.</p><form data-auth="email">${A.mode==='new'?`<label class="f" for="au-name">Your first name</label><input type="text" id="au-name" required autocomplete="given-name" value="${esc(A.name)}" maxlength="60">`:''}<label class="f" for="au-email">Email</label><input type="email" id="au-email" required autocomplete="email" inputmode="email" value="${esc(A.email)}" placeholder="you@example.com">${err}<button class="btn" style="margin-top:16px;width:100%" type="submit" ${A.busy?'disabled':''}>${A.busy?'Sending…':'Email me a new link'}</button></form><p class="tiny muted" style="margin:12px 0 0">Tip: tap the newest email only, and only once.</p><p class="tiny muted" style="margin:6px 0 0">Need help? ${mailLink('Help signing in')}</p><button class="link au-later" data-act="au-close">Not now, keep reading without an account</button>`:`${logo}<h1 class="au-h">${A.mode==='new'?'Create your free account':'Welcome back'}</h1><p class="lead" style="margin:0 0 16px">${A.mode==='new'?'Free. For your Discipleship / Small Group, and to keep your journal safe on any phone or computer.':'Sign in to pick up where you left off.'}</p>
+ if(A.step==='email')h=A.retry?`${logo}<h1 class="au-h">Let's send a fresh link</h1><p class="lead" style="margin:0 0 16px">That link has already been used or has expired. Each link works once, for a short time. Some email apps open links early to check them, which can use them up.</p><form data-auth="email">${A.mode==='new'?`<label class="f" for="au-name">Your first name</label><input type="text" id="au-name" required autocomplete="given-name" value="${esc(A.name)}" maxlength="60">`:''}<label class="f" for="au-email">Email</label><input type="email" id="au-email" required autocomplete="email" inputmode="email" value="${esc(A.email)}" placeholder="you@example.com">${err}<button class="btn" style="margin-top:16px;width:100%" type="submit" ${A.busy?'disabled':''}>${A.busy?'Sending…':'Email me a new link'}</button></form><p class="tiny muted" style="margin:12px 0 0">Tip: tap the newest email only, and only once.</p><p class="tiny muted" style="margin:6px 0 0">Need help? ${mailLink('Help signing in')}</p>${CL.required?`<button class="link au-later" data-act="au-close">Back</button>`:`<button class="link au-later" data-act="au-close">Not now, keep reading without an account</button>`}`:`${logo}<h1 class="au-h">${A.mode==='new'?'Create your free account':'Welcome back'}</h1><p class="lead" style="margin:0 0 16px">${A.mode==='new'?'Free. For your journal, your Discipleship / Small Group and the community, safe on any phone or computer.':'Sign in to pick up where you left off.'}</p>
   <div class="au-seg" role="tablist"><button role="tab" aria-selected="${A.mode==='new'}" data-act="au-mode" data-m="new">I'm new</button><button role="tab" aria-selected="${A.mode==='in'}" data-act="au-mode" data-m="in">I have an account</button></div>
   <form data-auth="email">${A.mode==='new'?`<label class="f" for="au-name">Your first name</label><input type="text" id="au-name" required autocomplete="given-name" value="${esc(A.name)}" maxlength="60">`:''}<label class="f" for="au-email">Email</label><input type="email" id="au-email" required autocomplete="email" inputmode="email" value="${esc(A.email)}" placeholder="you@example.com">${err}
-  <button class="btn" style="margin-top:16px;width:100%" type="submit" ${A.busy?'disabled':''}>${A.busy?'Sending…':'Email me a sign-in link'}</button></form>
-  <p class="tiny muted" style="margin:14px 0 0">No password needed: we'll email you a link to tap.</p><p class="tiny muted" style="margin:6px 0 0">Need help? ${mailLink('Help signing in')}</p>
-  <button class="link au-later" data-act="au-close">Not now, keep reading without an account</button>
+  <button class="btn" style="margin-top:16px;width:100%" type="submit" ${A.busy?'disabled':''}>${A.busy?'Sending…':(CL.code?'Email me a code':'Email me a sign-in link')}</button></form>
+  <p class="tiny muted" style="margin:14px 0 0">No password needed: we'll email you ${CL.code?'a 6-digit code':'a link to tap'}.</p><p class="tiny muted" style="margin:6px 0 0">Need help? ${mailLink('Help signing in')}</p>
+  ${CL.required?`<button class="link au-later" data-act="au-close">Back</button>`:`<button class="link au-later" data-act="au-close">Not now, keep reading without an account</button>`}
   <div class="au-priv">${ic('lock')}<span>Your journal, notes and highlights are private to you. What you share in a Discipleship / Small Group is seen only by its members. We use your email only to sign you in.</span></div>`;
+ else if(CL.code)h=`${logo}<div class="au-mail">${ic('chat')}</div><h1 class="au-h">Check your email</h1><p class="lead" style="margin:0 0 14px">We sent a 6-digit code to <b>${esc(A.email)}</b>. Check Spam if it isn't there in a minute.</p>
+  <form data-auth="code"><label class="f" for="au-code">Your code</label><input type="text" id="au-code" required inputmode="numeric" autocomplete="one-time-code" maxlength="10" pattern="[0-9 ]*" class="au-code" placeholder="123456">${err}<button class="btn" style="margin-top:12px;width:100%" type="submit" ${A.busy?'disabled':''}>${A.busy?'Checking…':'Continue'}</button></form>
+  <p class="tiny muted" style="margin:12px 0 0;text-align:center">Or tap the button in the email. This screen signs you in by itself.</p>
+  <div class="row between" style="margin-top:14px"><button class="link" data-act="au-back">Use a different email</button><button class="link" data-act="au-resend">Send a new code</button></div>
+  <p class="tiny muted" style="margin:14px 0 0;text-align:center">Still nothing after a few minutes? Email ${mailLink('Help signing in')}</p>`;
  else h=`${logo}<div class="au-mail">${ic('chat')}</div><h1 class="au-h">Check your email</h1><p class="lead" style="margin:0 0 14px">We sent a link to <b>${esc(A.email)}</b>.</p>
   <ol class="ins-steps au-steps"><li><span class="ins-n">1</span><span>Open the email from <b>Dabar</b> (or "Supabase Auth"). Check Spam if it isn't there in a minute.</span></li><li><span class="ins-n">2</span><span>Tap <b>Confirm email address</b>.</span></li><li><span class="ins-n">3</span><span>Then come back here. This screen signs you in by itself, even if the link opened in another browser or on another device.</span></li></ol>${err}
   <div class="au-wait"><span class="au-dot"></span> Waiting for you to tap the link…</div>
@@ -2789,7 +2795,7 @@ async function authVerify(code){const A=CL.auth;A.err='';const token=code.replac
  await cloudAfterLogin(data.session);
  if(A.mode==='new'&&A.name&&!S.user.name){S.user.name=A.name.trim();save()}
  render(true);
- if(A.after==='ob'){ob.step=3;ob.mode='group';ob.name=S.user.name;$('#ob').hidden=false;renderOb()}
+ if(A.after==='admin'||route()==='admin'){$('#ob').hidden=true;if(!S.user.onboarded){S.user.onboarded=true;save()}render(true)}else if(A.after==='ob'){ob.step=3;ob.mode='group';ob.name=S.user.name;$('#ob').hidden=false;renderOb()}
  else if(!S.user.onboarded){openOb();ob.step=2;ob.name=S.user.name;renderOb()}
  else{$('#ob').hidden=true;render(true);toast('Welcome, '+(S.user.name||'friend')+'. You\'re signed in.')}}
 
@@ -2798,7 +2804,8 @@ function adChart(rows,label){const W=600,H=150,max=Math.max(1,...rows.map(x=>x.n
  return`<div class="ad-chart"><svg viewBox="0 0 ${W} ${H+24}" role="img" aria-label="${esc(label)}">${[0,.5,1].map(f=>`<line x1="0" x2="${W}" y1="${H-f*H+.5}" y2="${H-f*H+.5}" stroke="#E6ECE6"/>`).join('')}${rows.map((x,i)=>{const h=x.n/max*(H-8);return`<rect x="${i*bw+2}" y="${H-h}" width="${bw-4}" height="${Math.max(h,x.n?2:0)}" rx="2" fill="#385545"><title>${fmt(x.date)}: ${x.n}</title></rect>`}).join('')}<text x="0" y="${H+18}" font-size="11" fill="#737C75" font-family="Inter,sans-serif">${fmt(rows[0].date)}</text><text x="${W}" y="${H+18}" font-size="11" fill="#737C75" text-anchor="end" font-family="Inter,sans-serif">${fmt(rows[rows.length-1].date)}</text><text x="${W}" y="12" font-size="11" fill="#737C75" text-anchor="end" font-family="Inter,sans-serif">max ${max}/day</text></svg></div>`}
 function vAdmin(){
  if(!CL.on)return`<div class="wrap fade" style="padding:40px 0"><h1>Insights</h1><p class="muted">Insights appear once accounts are set up on your live site.</p></div>`;
- if(!CL.admin)return`<div class="wrap fade" style="padding:40px 0"><h1>Insights</h1><p class="muted">This page is only for Dabar's admins.</p></div>`;
+ if(!CL.user)return`<div class="wrap fade ad-gate"><div class="lg-authwrap"><img src="img/logo.webp" alt="Dabar Study Bible" class="lg-auth" width="480" height="467"></div><span class="kicker">${ic('users')} Admin</span><h1>Dabar Insights</h1><p class="muted">Sign in with your admin email to see sign-ups, visits and groups.</p><button class="btn" data-act="ad-signin">Sign in as admin</button><p class="tiny muted" style="margin-top:14px">Not an admin? <a href="#home">Go to Dabar</a></p></div>`;
+ if(!CL.admin)return`<div class="wrap fade ad-gate"><span class="kicker">${ic('users')} Admin</span><h1>Dabar Insights</h1>${CL.adminChecked?`<p class="muted">You're signed in as <b>${esc(CL.user.email||'')}</b>, which isn't on the admin list.</p><p class="small muted">Admins are set in Vercel → Settings → Environment Variables → ADMIN_EMAILS. After changing it, redeploy.</p><div class="row" style="gap:8px;justify-content:center"><button class="btn sm ghost" data-act="cl-signout">Sign out</button><a class="btn sm" href="#home">Go to Dabar</a></div>`:'<p class="muted">Checking your access…</p>'}</div>`;
  const s=CL.stats;if(!s)return`<div class="wrap fade" style="padding:40px 0"><h1>Insights</h1><p class="muted">${CL.statsErr?esc(CL.statsErr):'Loading…'}</p></div>`;
  const U=s.users,G=s.groups,max=Math.max(1,...s.signupsPerDay.map(x=>x.n)),W=600,H=150,bw=W/s.signupsPerDay.length;
  const fmt=d=>new Date(d).toLocaleDateString(undefined,{month:'short',day:'numeric'});
@@ -2893,7 +2900,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#sheetWrap').hi
 window.addEventListener('hashchange',()=>{if(JE)closeEditor();if(route()!=='bible')sel=new Set();if(!$('#sheetWrap').hidden)closeSheet();render()});
 
 cloudBoot().finally(()=>{render();
-setTimeout(()=>{const s=$('#splash');s.style.opacity=0;setTimeout(()=>s.remove(),500);if(CL.ho){hoLandStart()}else if(CL.linkErr&&!CL.user){const o=hoGet()||{};openAuth(o.mode||'new',o.after||'');Object.assign(CL.auth,{retry:true,email:o.email||CL.auth.email||'',name:o.name||CL.auth.name||''});renderAuth()}else if(CL.hoResume&&!CL.user){const o=CL.hoResume;openAuth(o.mode||'new',o.after||'');Object.assign(CL.auth,{email:o.email,name:o.name||'',step:'code',resendAt:o.at+60000});renderAuth();authWatch();authTick()}else if(!S.user.onboarded){openOb();if(CL.user){ob.step=2;ob.name=S.user.name;renderOb()}}else if(CL.justLinked)toast('Welcome, '+(S.user.name||'friend')+'. You\'re signed in.')},650)});
+setTimeout(()=>{const s=$('#splash');s.style.opacity=0;setTimeout(()=>s.remove(),500);if(CL.ho){hoLandStart()}else if(CL.linkErr&&!CL.user){const o=hoGet()||{};openAuth(o.mode||'new',o.after||'');Object.assign(CL.auth,{retry:true,email:o.email||CL.auth.email||'',name:o.name||CL.auth.name||''});renderAuth()}else if(route()==='admin'){/* admin page handles its own sign-in */}else if(CL.hoResume&&!CL.user){const o=CL.hoResume;openAuth(o.mode||'new',o.after||'');Object.assign(CL.auth,{email:o.email,name:o.name||'',step:'code',resendAt:o.at+60000});renderAuth();authWatch();authTick()}else if(!S.user.onboarded||(CL.required&&!CL.user)){openOb();if(CL.user){ob.step=2;ob.name=S.user.name;renderOb()}}else if(CL.justLinked)toast('Welcome, '+(S.user.name||'friend')+'. You\'re signed in.')},650)});
 }
 </script>
 <style>
@@ -3802,6 +3809,7 @@ svg.sp,svg[aria-hidden="true"],.ob-art,.band-art,[class*="art"] svg{pointer-even
 .gs-first{background:#F8F5EE;border:1px solid #EDE5D3;border-radius:16px;padding:12px 14px;margin:0 0 6px}
 .au-ok{background:#E3EFE1!important;color:#2F5240}.au-ok .ico{color:#2F5240}
 .ob-signin{margin:16px 0 0;font-size:15px;color:#5B655E}
+.ad-gate{max-width:440px;margin:0 auto;padding:48px 20px;text-align:center}.ad-gate h1{margin:6px 0 8px}.ad-gate .btn{margin-top:10px}
 </style>
 </body>
 </html>

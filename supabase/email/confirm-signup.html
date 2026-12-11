@@ -1,0 +1,17 @@
+<!-- Supabase → Authentication → Emails → Templates → "Confirm sign up"
+     Subject: Welcome to Dabar Study Bible – your code is {{ .Token }} -->
+<div style="font-family:Georgia,'Times New Roman',serif;background:#F7F5EF;padding:32px 16px">
+  <div style="max-width:480px;margin:0 auto;background:#ffffff;border-radius:16px;padding:32px 28px;color:#253D30">
+    <p style="font-size:13px;letter-spacing:.18em;text-transform:uppercase;color:#6B7A6F;margin:0 0 18px">Dabar Study Bible</p>
+    <p style="font-size:18px;margin:0 0 14px">Hi {{ .Data.name }},</p>
+    <p style="font-size:16px;line-height:1.6;margin:0 0 14px">Thank you for joining Dabar Study Bible! We pray that this becomes a meaningful part of your daily journey with God, helping you grow in wisdom, deepen your understanding of Scripture, and strengthen your relationship with Him.</p>
+    <p style="font-size:16px;line-height:1.6;margin:0 0 22px">May His Word guide your steps and fill your heart with wisdom each day.</p>
+    <p style="font-family:Arial,sans-serif;font-size:14px;color:#5B655E;margin:0 0 8px">Your code to finish signing up:</p>
+    <p style="font-family:Arial,sans-serif;font-size:34px;font-weight:700;letter-spacing:.3em;color:#2F5240;background:#EEF3EC;border-radius:12px;padding:14px 0;text-align:center;margin:0 0 18px">{{ .Token }}</p>
+    <p style="font-family:Arial,sans-serif;font-size:14px;color:#5B655E;margin:0 0 18px">Type it into Dabar, or tap the button:</p>
+    <p style="text-align:center;margin:0 0 26px"><a href="{{ .ConfirmationURL }}" style="font-family:Arial,sans-serif;background:#2F5240;color:#ffffff;text-decoration:none;font-weight:700;padding:13px 26px;border-radius:999px;display:inline-block">Confirm my email</a></p>
+    <p style="font-size:16px;margin:0">Blessings,<br>The Dabar Team</p>
+    <p style="font-style:italic;color:#6B7A6F;margin:18px 0 0">Grow in His Word. Walk in His Wisdom.</p>
+    <p style="font-family:Arial,sans-serif;font-size:12px;color:#8A938C;margin:24px 0 0">Didn't sign up? You can ignore this email. Questions: hello@dabarstudybible.com</p>
+  </div>
+</div>
