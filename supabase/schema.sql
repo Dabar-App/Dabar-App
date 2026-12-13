@@ -244,3 +244,8 @@ revoke all on public.auth_handoff from anon, authenticated;
 alter table public.group_members add column if not exists photo text;
 alter table public.group_members drop constraint if exists group_members_photo_size;
 alter table public.group_members add constraint group_members_photo_size check (photo is null or length(photo) < 120000);
+
+-- Shared journal pages keep their design (paper, fonts, colours, stickers, photos) for the group to see.
+alter table public.group_posts add column if not exists page jsonb;
+alter table public.group_posts drop constraint if exists group_posts_page_size;
+alter table public.group_posts add constraint group_posts_page_size check (page is null or pg_column_size(page) < 600000);

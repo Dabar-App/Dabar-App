@@ -1516,7 +1516,7 @@ function syncSharedPage(e){const p=S.feed.find(x=>x.id==='jp-'+e.id);if(p){p.pag
 function fitJview(){document.querySelectorAll('.jview .mini').forEach(m=>{const k=m.clientWidth/600;m.style.setProperty('--k',k);const pg=m.firstElementChild;m.style.height=Math.max(pg.scrollHeight,520)*k+'px'})}
 function sizeMinis(){document.querySelectorAll('.mini').forEach(m=>{const w=m.clientWidth;if(w)m.style.setProperty('--k',(w/600).toFixed(4))})}
 
-let JE=null,jeSel=-1,jeTab='write',jeT=null;
+let JE=null,jeSel=-1,jeTab='write',jeT=null,SHR_G='';
 function hexRgb(h){const n=parseInt(h.slice(1),16);return`rgb(${n>>16}, ${(n>>8)&255}, ${n&255})`}
 const HLRGB=Object.fromEntries(Object.entries(HLC).map(([k,v])=>[hexRgb(v),k]));
 function openEditor(id,preset){
@@ -2389,7 +2389,9 @@ function vCommunity(){
   <span class="kicker" style="color:var(--deep-lav)">${ic('users')} Your Discipleship / Small Group</span><h1>${esc(S.user.group)}</h1>
   <p style="margin:8px 0 16px;color:var(--deep-lav)">${memKeys().length} member${memKeys().length===1?'':'s'} · ${CL.on?'Only members can see what is shared here':'Studying Proverbs together'} · Private group</p>
   <div class="row"><div class="stack-av">${memKeys().map(k=>av(k)).join('')}</div><span class="code">${esc(S.user.code)}<button data-act="copy-code">${ic('copy')} Copy invite</button></span></div>
-  <div class="row" style="margin-top:14px;gap:8px"><button class="btn sm soft" data-act="join-group">Join another group</button><button class="btn sm soft" data-act="create-group">${ic('plus')} Create a Discipleship / Small Group</button></div>
+  ${CL.on&&(CL.allGroups||[]).length>1?`<div class="grp-sw" role="tablist" aria-label="Your groups"><span class="tiny muted">Your groups</span>${CL.allGroups.map(x=>`<button role="tab" aria-selected="${x.group_id===(CL.g&&CL.g.id)}" data-act="grp-switch" data-id="${x.group_id}">${ic('users')} ${esc(x.groups.name)}</button>`).join('')}</div>`:''}
+  <div class="row" style="margin-top:14px;gap:8px"><button class="btn sm soft" data-act="join-group">Join another group</button><button class="btn sm soft" data-act="create-group">${ic('plus')} Create a group</button></div>
+  <p class="tiny" style="margin:8px 0 0;color:var(--deep-lav)">You can belong to more than one group, for example your D-group and your family.</p>
  </div></div>
  <div class="wrap"><div style="margin-top:18px" class="seg" role="tablist" aria-label="Community">${tabs.map(([k,l])=>`<button role="tab" aria-selected="${ctab===k}" data-act="ctab" data-t="${k}">${l}</button>`).join('')}</div>${body}</div>`;
 }
@@ -2523,6 +2525,8 @@ document.addEventListener('click',e=>{
  case 'p1-finish':{p1Sync();chapterDone(19,1);burst(innerWidth/2,160,'heart');sheet('Chapter complete',finishHTML({ref:'Proverbs 1',secs:UNITS.length,next:'<button class="btn" data-act="ws-open-b" data-b="19" data-c="2">Study Proverbs 2 '+ARROWB+'</button>',extras:`<button class="xcard" data-act="goto" data-id="test"><span class="bub">${ic('shield')}</span><span><b>Test It Through Scripture</b><span class="small muted">Weigh a popular idea against the Word (1 John 4:1).</span></span></button>`}));break}
  case 'rt-open':{const b=+d.b;rtOpen=b;sheet(BOOKNAMES[b],rtSheetHTML(b));break}
  case 'off-get':offlineDownload(d.k);break;
+ case 'grp-switch':{S.cloudGroup=d.id;save();loadMyGroup().then(()=>{render(true);toast('Now viewing '+S.user.group)}).catch(er=>toast(errMsg(er)));break}
+ case 'shr-g':{SHR_G=d.id;document.querySelectorAll('.shr-g button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===d.id));break}
  case 'pf-photo-del':{S.user.photo='';save();pfPhotoSync('');closeSheet();render(true);toast('Photo removed');break}
  case 'off-del':offlineRemove();break;
  case 'rt-tab':{rtTab=d.t;const y=getY();render(true);setY(y);break}
@@ -2559,8 +2563,8 @@ document.addEventListener('click',e=>{
   <div class="donegrid"><button class="dopt" data-act="j-for" data-r="${esc(ref)}">${ic('pen')}<b>Write in my journal</b><span class="tiny muted">Today's page, with ${esc(ref)} already filled in</span></button><button class="dopt" data-act="ws-open">${ic('search')}<b>Study it in depth</b><span class="tiny muted">Observe, context and Scripture with Scripture</span></button>${last?'':`<button class="dopt" data-act="done-next">${ic('arrow')}<b>Next chapter</b><span class="tiny muted">Keep reading</span></button>`}</div>
   <button class="reflink small" data-act="sheet-close" style="margin-top:14px">Maybe later</button>`);break}
  case 'je-close':closeEditor();break;
- case 'je-share':{jeSave(true);const e=JE;if(!e.title)e.title=e.type==='prayer'?'A prayer':'Untitled page';sheet('Share this page with your Discipleship / Small Group?',`<p class="small">Your page will appear in <b>${esc(S.user.group)}</b>'s reflections exactly as you designed it. Edits you make later update the shared page too, and you can make it private again anytime.</p><div class="jview">${miniPage(pageSnap(e))}</div><label class="f" for="jsc">Add a note (optional)</label><textarea id="jsc" style="min-height:80px" placeholder="What would you like to share about this page?"></textarea><div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn ghost" data-act="sheet-close">Keep private</button><button class="btn" data-act="je-share-go">${ic('users')} Share page</button></div>`);setTimeout(fitJview,40);break}
- case 'je-share-go':{const e=JE;const cap=($('#jsc')?.value||'').trim();if(CL.on){if(!CL.user){closeSheet();openAuth('new');break}if(!CL.g){toast('Join a Discipleship / Small Group first');break}const body=[cap,e.title,(e.text||'').trim()].filter(Boolean).join('\n\n').slice(0,5000);cloudPost(e.ref||'','Journal page',body).then(()=>{e.shared=true;save();closeSheet();renderEditor();toast('Shared with '+S.user.group)}).catch(er=>toast(errMsg(er)));break}S.feed=S.feed.filter(x=>x.id!=='jp-'+e.id);S.feed.unshift({id:'jp-'+e.id,by:'me',at:Date.now(),ref:e.ref,q:'Journal page',text:cap,page:pageSnap(e),enc:0,comments:[]});e.shared=true;save();closeSheet();renderEditor();toast('Shared with '+S.user.group);burst(innerWidth/2,120,'heart');break}
+ case 'je-share':{jeSave(true);const e=JE;if(!e.title)e.title=e.type==='prayer'?'A prayer':'Untitled page';SHR_G=CL.g?CL.g.id:'';const many=CL.on&&(CL.allGroups||[]).length>1;sheet(many?'Share this page with a group?':'Share this page with your group?',`${many?`<p class="small" style="margin:0 0 6px"><b>Share with:</b></p><div class="shr-g">${CL.allGroups.map(x=>`<button type="button" data-act="shr-g" data-id="${x.group_id}" aria-pressed="${x.group_id===SHR_G}">${ic('users')} ${esc(x.groups.name)}</button>`).join('')}</div>`:''}<p class="small">Your page will appear in ${many?'the group\'s':`<b>${esc(S.user.group)}</b>'s`} reflections exactly as you designed it. Edits you make later update the shared page too, and you can make it private again anytime.</p><div class="jview">${miniPage(pageSnap(e))}</div><label class="f" for="jsc">Add a note (optional)</label><textarea id="jsc" style="min-height:80px" placeholder="What would you like to share about this page?"></textarea><div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn ghost" data-act="sheet-close">Keep private</button><button class="btn" data-act="je-share-go">${ic('users')} Share page</button></div>`);setTimeout(fitJview,40);break}
+ case 'je-share-go':{const e=JE;const cap=($('#jsc')?.value||'').trim();if(CL.on){if(!CL.user){closeSheet();openAuth('new');break}if(!CL.g){toast('Join a Discipleship / Small Group first');break}const body=[cap,e.title,(e.text||'').trim()].filter(Boolean).join('\n\n').slice(0,5000);cloudPost(e.ref||'','Journal page',body,pageSnap(e),SHR_G).then(()=>{e.shared=true;save();closeSheet();renderEditor();const gn=((CL.allGroups||[]).find(x=>x.group_id===SHR_G)||{groups:{name:S.user.group}}).groups.name;toast('Shared with '+gn)}).catch(er=>toast(errMsg(er)));break}S.feed=S.feed.filter(x=>x.id!=='jp-'+e.id);S.feed.unshift({id:'jp-'+e.id,by:'me',at:Date.now(),ref:e.ref,q:'Journal page',text:cap,page:pageSnap(e),enc:0,comments:[]});e.shared=true;save();closeSheet();renderEditor();toast('Shared with '+S.user.group);burst(innerWidth/2,120,'heart');break}
  case 'je-unshare':{const e=JE;S.feed=S.feed.filter(x=>x.id!=='jp-'+e.id);e.shared=false;save();renderEditor();toast('This page is private again');break}
  case 'jp-view':{const po=S.feed.find(x=>x.id===d.id);if(!po)break;sheet(po.page.title||'Journal page',`<p class="small muted" style="margin:0 0 10px">${esc(who(po.by).n)} · ${ago(po.at)}${po.ref?' · '+esc(po.ref):''}</p><div class="jview">${miniPage(po.page)}</div>`);setTimeout(fitJview,40);break}
  case 'je-del':{const en=JE;S.feed=S.feed.filter(x=>x.id!=='jp-'+en.id);en.shared=false;S.journal=S.journal.filter(x=>x.id!==en.id);JE=null;$('#jed').hidden=true;document.body.style.overflow='';save();render(true);lastDeleted=en;toastUndo();break}
@@ -2841,12 +2845,12 @@ async function loadMyGroup(){
 async function loadGroupData(){if(!CL.g)return;const gid=CL.g.id,me=CL.user.id;
  const [m,p,pr]=await Promise.all([
   CL.sb.from('group_members').select('user_id,display_name,role,joined_at,photo').eq('group_id',gid).order('joined_at').then(r=>r.error?CL.sb.from('group_members').select('user_id,display_name,role,joined_at').eq('group_id',gid).order('joined_at'):r),
-  CL.sb.from('group_posts').select('id,user_id,ref,kind,body,created_at').eq('group_id',gid).order('created_at',{ascending:false}).limit(100),
+  CL.sb.from('group_posts').select('id,user_id,ref,kind,body,created_at,page').eq('group_id',gid).order('created_at',{ascending:false}).limit(100).then(r=>r.error?CL.sb.from('group_posts').select('id,user_id,ref,kind,body,created_at').eq('group_id',gid).order('created_at',{ascending:false}).limit(100):r),
   CL.sb.from('group_prayers').select('id,user_id,title,body,answered,answered_at,testimony,created_at').eq('group_id',gid).order('created_at',{ascending:false}).limit(100)]);
  CL.members=m.data||[];CL.names={};
  for(const x of CL.members)CL.names[x.user_id]={n:x.display_name,c:colFor(x.user_id),role:x.role==='leader'?'Group leader':'Member',p:x.photo||''};
  const by=u=>u===me?'me':u;
- CL.posts=(p.data||[]).map(x=>({id:x.id,by:by(x.user_id),at:Date.parse(x.created_at),ref:x.ref||'',q:x.kind||'Reflection',text:x.body,enc:0,comments:[],cloud:true}));
+ CL.posts=(p.data||[]).map(x=>({id:x.id,by:by(x.user_id),at:Date.parse(x.created_at),ref:x.ref||'',q:x.kind||'Reflection',text:x.page?(x.body.split('\n\n')[0]===(x.page.title||'')?'':x.body.split('\n\n')[0]):x.body,page:x.page||null,enc:0,comments:[],cloud:true}));
  const ids=(pr.data||[]).map(x=>x.id);let prayed=[];
  if(ids.length){const r=await CL.sb.from('prayer_prayed').select('prayer_id,user_id').in('prayer_id',ids);prayed=r.data||[]}
  CL.prayers=(pr.data||[]).map(x=>{const all=prayed.filter(y=>y.prayer_id===x.id),mineP=all.some(y=>y.user_id===me);if(mineP)S.prayed[x.id]=true;else delete S.prayed[x.id];
@@ -2856,7 +2860,7 @@ function errMsg(e){const m=(e&&(e.message||e.error_description))||'';if(/not fou
 async function cloudCreateGroup(name){const {data,error}=await CL.sb.rpc('create_group',{p_name:name,p_display:S.user.name||'Member'});if(error)throw error;const g=Array.isArray(data)?data[0]:data;S.cloudGroup=g.id;await loadMyGroup();save();return g}
 async function cloudJoinGroup(code){const {data,error}=await CL.sb.rpc('join_group',{p_code:code,p_display:S.user.name||'Member'});if(error)throw error;const g=Array.isArray(data)?data[0]:data;S.cloudGroup=g.id;await loadMyGroup();save();return g}
 async function cloudLeaveGroup(){if(!CL.g)return;const {error}=await CL.sb.from('group_members').delete().eq('group_id',CL.g.id).eq('user_id',CL.user.id);if(error)throw error;S.cloudGroup=null;await loadMyGroup();save()}
-async function cloudPost(ref,kind,body){if(!CL.g)throw new Error('Join a group first');const {error}=await CL.sb.from('group_posts').insert({group_id:CL.g.id,ref:ref||null,kind:kind||null,body});if(error)throw error;await loadGroupData()}
+async function cloudPost(ref,kind,body,page,gid){if(!CL.g)throw new Error('Join a group first');const row={group_id:gid||CL.g.id,ref:ref||null,kind:kind||null,body};let {error}=await CL.sb.from('group_posts').insert(page?{...row,page}:row);if(error&&page&&/page/i.test(error.message||'')){({error}=await CL.sb.from('group_posts').insert(row))}if(error)throw error;if(!gid||gid===CL.g.id)await loadGroupData()}
 async function cloudPrayer(title,body){if(!CL.g)throw new Error('Join a group first');const {error}=await CL.sb.from('group_prayers').insert({group_id:CL.g.id,title,body:body||null});if(error)throw error;await loadGroupData()}
 async function cloudSignOut(){try{await cloudPush()}catch(e){}try{await CL.sb.auth.signOut()}catch(e){}try{localStorage.removeItem(KEY)}catch(e){}location.hash='home';location.reload()}
 
@@ -4027,6 +4031,9 @@ details.gs-deep-cta summary{cursor:pointer;list-style:none}details.gs-deep-cta s
 .paper.b-spiral::after{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='34' height='34'%3E%3Ccircle cx='24' cy='17' r='5' fill='%23e4ded1' stroke='%23c8c1b2'/%3E%3Cpath d='M2 12 C10 6 24 8 26 17' fill='none' stroke='%238f978e' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E") 0 0/34px 34px repeat-y!important;width:34px!important;left:8px!important}
 .paper.b-spiral>.pdate::before{display:none}
 @media(max-width:560px){.paper.hf-script .ptitle{font-size:32px!important}.paper.hf-hand .ptitle{font-size:36px!important}.paper.hf-bold .ptitle{font-size:30px!important}.paper.hf-type .ptitle{font-size:24px!important}}
+.grp-sw{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:14px}.grp-sw button{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--line2);background:#fff;border-radius:99px;padding:7px 12px;font:600 13.5px Inter,sans-serif;color:#253D30;cursor:pointer}.grp-sw button[aria-selected=true]{background:#253D30;color:#fff;border-color:#253D30}.grp-sw .ico{width:14px;height:14px}
+.shr-g{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}.shr-g button{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--line2);background:#fff;border-radius:99px;padding:8px 12px;font:600 14px Inter,sans-serif;color:#253D30;cursor:pointer}.shr-g button[aria-pressed=true]{background:#253D30;color:#fff;border-color:#253D30}.shr-g .ico{width:14px;height:14px}
+.jshared .mini{height:calc(var(--k) * 800px)}.jshared .mini>.paper{min-height:800px}
 </style>
 </body>
 </html>

@@ -4,7 +4,7 @@
      app updates, served from the saved copy and refreshed in the background.
    - "Download for offline" (in Profile) fills the data cache ahead of time.
    - Never caches /api/ (accounts, insights) or other websites. */
-const VERSION = 'dabar-v14';
+const VERSION = 'dabar-v15';
 const DATA = 'dabar-data-v1';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/apple-touch-icon.png', './img/hero.jpg', './img/logo.webp', './vendor/supabase.js'];
 
