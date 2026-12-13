@@ -129,6 +129,7 @@ label.f{display:block;font-weight:600;font-size:14px;margin:14px 0 6px;color:var
 .empty h3{margin-bottom:6px}
 .skel{border-radius:14px;background:linear-gradient(90deg,var(--sage),color-mix(in srgb,var(--sage) 40%,var(--paper)),var(--sage));background-size:200% 100%;animation:sh 1.2s infinite linear}
 @keyframes sh{to{background-position:-200% 0}}
+.chx-list{list-style:none;margin:0;padding:0;display:grid;gap:10px}.chx-p{background:var(--card,#fff);border:1px solid var(--line,#e4e2da);border-radius:14px;padding:12px 14px}.chx-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 8px}.chx-v{font-size:12px;font-weight:700;color:var(--forest,#2f4f3e);background:rgba(47,79,62,.08);border-radius:999px;padding:1px 8px}.chx-p p{margin:6px 0 6px;line-height:1.55}.chx-src{display:block;font-size:12px;color:var(--muted,#7a7a72);font-style:italic}.chx-deb{font-size:11px;font-weight:700;color:#8a5a12;background:#fbecd2;border-radius:999px;padding:1px 8px}.chx-hard{margin:16px 0 0;border:1.5px solid #e6c98f;background:#fffaf0;border-radius:16px;padding:12px 14px}.chx-hard summary{cursor:pointer;list-style:none;display:grid;gap:2px}.chx-hard summary::-webkit-details-marker{display:none}.chx-hl{font-size:11px;letter-spacing:.06em;text-transform:uppercase;font-weight:700;color:#8a5a12}.chx-hard h4{margin:14px 0 6px;font-size:15px}.chx-hard p{line-height:1.6;margin:0}.chx-sc{list-style:none;margin:0;padding:0;display:grid;gap:8px}.chx-sc li{display:grid;gap:3px}.chx-sc li span{font-size:13px;color:var(--muted,#6a6a62)}.chx-views{margin:0;padding-left:20px;display:grid;gap:8px}.chx-views li span{display:block;font-size:14px;line-height:1.55}.chx-hard .note{margin:12px 0 8px}
 </style>
 </head>
 <body>
@@ -1771,6 +1772,20 @@ function think(q,hint){return`<div class="think"><span class="think-i">${ic('spa
 const PREACH=[['Peter Tan-Chi','CCF','Peter Tan-Chi CCF'],['Tim Keller','','Tim Keller sermon'],['Andy Stanley','','Andy Stanley sermon']];
 function sermonLinks(b,c){const ref=BOOKNAMES[b]+' '+c;
  return`<div class="tl" style="margin:18px 0 6px">Hear it preached</div><div class="preach">${PREACH.map(([n,org,q])=>`<a class="xcard" href="https://www.youtube.com/results?search_query=${encodeURIComponent(q+' '+ref)}" target="_blank" rel="noopener"><span class="bub">${ic('chat')}</span><span><b>${esc(n)}${org?` <span class="tiny muted">(${esc(org)})</span>`:''} on ${esc(ref)}</b><span class="small muted">Search his sermons on YouTube</span></span></a>`).join('')}</div><p class="tiny muted" style="margin:6px 0 0">Opens outside Dabar. Results come from YouTube's search, so check the speaker before you watch.</p>`}
+const CHXD={},chxL={};
+function loadCHX(b){if(CHXD[b])return Promise.resolve(CHXD[b]);return chxL[b]=chxL[b]||fetch('chx/'+bfile(b)+'?v=1').then(r=>r.ok?r.json():{}).catch(()=>({})).then(j=>CHXD[b]=j||{})}
+function chxVer(v){const m=/^\d+:(\d+)/.exec(v);return m?+m[1]:0}
+function chxHTML(b,c,a,z){if(!CHXD[b]){loadCHX(b).then(()=>{if(route()==='workshop'&&typeof wsUpd==='function')wsUpd()});return''}const D=CHXD[b],P=(((D.c)||{})[c]||[]).filter(p=>{const n=chxVer(p[0]);return!a||!z||(n>=a&&n<=z)}).sort((x,y)=>chxVer(x[0])-chxVer(y[0])),H=(D.hard||{})[c];
+ const hv=H?(()=>{const m=/^\d+:(\d+)(?:-(\d+))?/.exec(H.v);return m?[+m[1],+(m[2]||m[1])]:[0,0]})():null,showH=H&&(!a||!z||(hv[0]<=z&&hv[1]>=a));
+ if(!P.length&&!showH)return'';
+ const pts=P.map(p=>`<li class="chx-p"><div class="chx-h"><span class="chx-v">${esc(p[0])}</span><b>${esc(p[1])}</b>${p[4]?'<span class="chx-deb" title="Scholars read this in more than one way">Debated</span>':''}</div><p>${esc(p[2])}</p><span class="chx-src">Source: ${esc(p[3])}</span></li>`).join('');
+ const hard=showH?`<details class="chx-hard"><summary><span class="chx-hl">A hard passage · ${esc(H.v)}</span><b>${esc(H.q)}</b><span class="tiny muted">The setting, Scriptures that help, and how faithful scholars read it</span></summary>
+  <h4>What was happening</h4><p>${esc(H.situation)}</p>
+  <h4>Scriptures that help explain it</h4><ul class="chx-sc">${H.scriptures.map(([r,w])=>`<li><button class="chip-ref" data-act="ref" data-r="${esc(r)}">${ic('book')} ${esc(r)}</button><span>${esc(w)}</span></li>`).join('')}</ul>
+  <h4>How Bible scholars read it</h4><p class="tiny muted" style="margin:-4px 0 8px">Faithful, careful scholars land in different places here. These are the main readings, so you can weigh them with your group.</p><ol class="chx-views">${H.views.map(([t,x])=>`<li><b>${esc(t)}</b><span>${esc(x)}</span></li>`).join('')}</ol>
+  <div class="note"><b>What they all agree on.</b> ${esc(H.agree)}</div>
+  <span class="chx-src">Sources: ${H.sources.map(esc).join(' · ')}</span></details>`:'';
+ return`<div class="chx">${pts?`<div class="tl" style="margin:18px 0 4px">Behind ${typeof wsStep!=='undefined'&&wsStep==='sec'?'these verses':'this chapter'}</div><p class="small muted" style="margin:0 0 8px">The culture and history the first readers already knew.</p><ul class="chx-list">${pts}</ul>`:''}${hard}</div>`}
 function firstHTML(b){const ctx=BCTX[b],g=GENRES[ctx[3]];return`<div class="gs-first"><div class="tl" style="margin:0 0 8px">The first readers</div><div class="gs-before"><div><span class="tiny">Who first heard it</span><b>${esc(ctx[1])}</b></div><div><span class="tiny">When</span><b>${esc(ctx[2])}</b></div><div><span class="tiny">Written by</span><b>${esc(ctx[0])}</b></div></div><p class="small" style="margin:10px 0 4px"><b style="color:var(--olive)">What they were facing:</b> ${esc(BHIST[b][0])}</p><p class="small" style="margin:0 0 4px"><b style="color:var(--olive)">Why it was written:</b> ${esc(ctx[4])}</p><p class="small" style="margin:0"><b style="color:var(--olive)">Kind of writing: ${esc(g.n)}.</b> ${esc(g.tip)}</p></div>`}
 function nearHTML(a,z){const w=S.ws,B=BIB[dk()],ch=B[w.b].c[w.c-1];
   const before=a>1?{r:`${B[w.b].b} ${w.c}:${a-1}`,t:ch[a-2],b:w.b,c:w.c,v:a-1}:w.c>1?{r:`${B[w.b].b} ${w.c-1}:${B[w.b].c[w.c-2].length}`,t:B[w.b].c[w.c-2].slice(-1)[0],b:w.b,c:w.c-1,v:B[w.b].c[w.c-2].length}:null;
@@ -1809,7 +1824,7 @@ function wsSecBody(){
   <div id="gs-quiz">${quizHTML(a,z)}</div>`}
  if(wsSub==='words'){if(!OWD[w.b]){loadOW(w.b).then(()=>{if(route()==='workshop')wsUpd()}).catch(()=>{const m=$('#gs-body');if(m)m.innerHTML='<p class="muted">The word data could not be loaded right now.</p>'});return'<p class="muted">Looking up the original words…</p>'}
   const L=secWords(w.b,w.c,a,z),more=wsMore[key],show=L.slice(0,more?6:2);
-  return`${guideBox('words')}${firstHTML(w.b)}
+  return`${guideBox('words')}${firstHTML(w.b)}${chxHTML(w.b,w.c,a,z)}
   ${show.length?`<div class="tl" style="margin:18px 0 4px">A key word in the original</div><p class="small muted" style="margin:0 0 8px">${isHeb(w.b)?'Written in Hebrew':'Written in Greek'}${w.b===26?' (with some Aramaic)':''}. Only words Bible scholars and theologians point to as important for understanding are shown.</p>${show.map(x=>wordCard(x,w.b)).join('')}`:`<p class="tiny muted" style="margin:14px 0 0">No special original words here: the English carries the meaning well.</p>`}
   ${L.length>2?`<button class="btn sm ghost" data-act="gs-more" data-k="${key}">${more?'Show fewer words':'Show more words'}</button>`:''}
   ${show.length?`<div class="note"><b>Remember:</b> a word means what it means in its sentence. Let the context choose the meaning, not the dictionary's full list.</div>`:''}
