@@ -1,0 +1,108 @@
+{
+"b": 31,
+"c": {
+"1": [
+[
+"1:2",
+"Nineveh",
+"The great capital of Assyria, famous for its cruelty to conquered peoples, as its own wall carvings show.",
+"Easton's Bible Dictionary, \"Nineveh\""
+],
+[
+"1:3",
+"To Tarshish, from Joppa",
+"Tarshish was in the far west, perhaps Spain: as far from Nineveh as Jonah could get.",
+"Easton's Bible Dictionary, \"Tarshish\"; \"Joppa\""
+],
+[
+"1:7",
+"Casting lots",
+"Sailors cast lots to find who had angered the gods.",
+"Easton's Bible Dictionary, \"Lot\""
+]
+],
+"2": [
+[
+"2:1",
+"A great fish",
+"The Hebrew says simply \"a great fish\", not a whale.",
+"Easton's Bible Dictionary, \"Whale\""
+],
+[
+"2:2",
+"Jonah's prayer",
+"Full of phrases from the Psalms that Jonah knew by heart.",
+"Psalm 18:6; 42:7"
+]
+],
+"3": [
+[
+"3:3",
+"Three days' journey",
+"Perhaps the size of greater Nineveh's district, or the time needed to visit it.",
+"Jonah 3:3",
+true
+],
+[
+"3:8",
+"Even the animals in sackcloth",
+"Herodotus describes Persians putting their animals into mourning too.",
+"Easton's Bible Dictionary, \"Sackcloth\"; Herodotus, Histories 9.24"
+]
+],
+"4": [
+[
+"4:6",
+"A plant",
+"Probably a fast-growing castor-oil plant with large leaves.",
+"Easton's Bible Dictionary, \"Gourd\""
+],
+[
+"4:11",
+"120,000 people",
+"God's final question: shouldn't He care about a city of people, and its animals too?",
+"Jonah 4:10-11"
+]
+]
+},
+"hard": {
+"1": {
+"v": "1:1-4:11",
+"q": "Is Jonah history or a parable?",
+"situation": "Jonah is told to preach to Nineveh, Israel's cruel enemy. He runs, is swallowed by a great fish, finally preaches, and is angry when the whole city repents and God spares it. The book ends with God's question about His compassion. Jesus referred to Jonah's three days in the fish and Nineveh's repentance (Matthew 12:39-41).",
+"scriptures": [
+[
+"Matthew 12:39-41",
+"Jesus: the sign of Jonah"
+],
+[
+"2 Kings 14:25",
+"Jonah son of Amittai, a prophet in Jeroboam II's time"
+],
+[
+"Jonah 4:2",
+"Jonah knew God is gracious and merciful"
+],
+[
+"Nahum 1-3",
+"Nineveh's later judgement"
+]
+],
+"views": [
+[
+"A historical account",
+"Jonah was a real prophet (2 Kings 14:25), and Jesus speaks of the events as real. Held by many traditional interpreters."
+],
+[
+"A teaching story",
+"The book is a God-inspired story with a prophet as its main character, written to challenge Israel's narrow view of God's mercy. Held by some scholars, who note its humour and tight structure."
+]
+],
+"agree": "The book's point is God's compassion, even for Israel's worst enemies, and the challenge to share His heart. Jesus used Jonah as a sign of His own death and resurrection.",
+"sources": [
+"T. D. Alexander, Jonah (1988)",
+"L. C. Allen, The Books of Joel, Obadiah, Jonah and Micah (1976)"
+]
+}
+}
+}
