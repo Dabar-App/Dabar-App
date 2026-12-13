@@ -1,0 +1,112 @@
+{
+"b": 52,
+"c": {
+"1": [
+[
+"1:1",
+"A second letter soon after",
+"Paul, Silvanus and Timothy wrote again, probably within months, because persecution continued and confusion about the Lord's return had grown.",
+"Easton's Bible Dictionary, \"Thessalonians, Epistles to the\""
+],
+[
+"1:4",
+"Persecutions and afflictions",
+"The young church was still suffering for its faith.",
+"Acts 17:5-9; 1 Thessalonians 2:14"
+],
+[
+"1:8",
+"\"In flaming fire\"",
+"Paul echoes Isaiah 66:15, where the Lord comes in fire to judge.",
+"Isaiah 66:15"
+]
+],
+"2": [
+[
+"2:2",
+"A letter seeming to be from us",
+"Someone was spreading the idea that the day of the Lord had already come, perhaps by a forged letter. That's why Paul signs this letter himself (3:17).",
+"2 Thessalonians 3:17"
+],
+[
+"2:3",
+"The man of lawlessness",
+"See the card below. Jews remembered Antiochus IV, who set up a pagan altar in the temple in 167 BC. Only about ten years before this letter, the emperor Caligula had ordered his statue placed in the temple.",
+"Easton's Bible Dictionary, \"Man of sin\"; \"Antichrist\"; Josephus, Antiquities 18.8.2",
+true
+],
+[
+"2:5",
+"\"I told you these things\"",
+"Paul had taught about this in person. His readers understood references we can only guess at.",
+"2 Thessalonians 2:5-6"
+]
+],
+"3": [
+[
+"3:6",
+"\"Idle\"",
+"The word was used for soldiers out of line, or people neglecting their duties.",
+"1 Thessalonians 5:14"
+],
+[
+"3:10",
+"\"If anyone is not willing to work, let him not eat\"",
+"In Roman society, poorer men often lived as clients of a wealthy patron. Paul wants believers to work and support themselves, not live off others.",
+"2 Thessalonians 3:6-12; Ephesians 4:28"
+],
+[
+"3:17",
+"\"In my own hand\"",
+"Paul adds a handwritten greeting as the mark of a genuine letter.",
+"Easton's Bible Dictionary, \"Letter\""
+]
+]
+},
+"hard": {
+"2": {
+"v": "2:1-12",
+"q": "Who is the \"man of lawlessness\", and what restrains him?",
+"situation": "Some in Thessalonica thought the day of the Lord had already come. Paul says it won't come until the rebellion happens and \"the man of lawlessness\" is revealed, who will exalt himself and sit in God's temple. Something, and someone, is restraining him now (2:6-7). Paul had explained this in person, so his readers knew details we don't.",
+"scriptures": [
+[
+"Daniel 11:36-37",
+"The king who exalts himself above every god"
+],
+[
+"Matthew 24:15, 24",
+"The abomination of desolation and false christs"
+],
+[
+"1 John 2:18",
+"Many antichrists have already come"
+],
+[
+"Revelation 13:1-8",
+"The beast who is worshipped"
+]
+],
+"views": [
+[
+"A future individual",
+"A final world ruler opposed to God will arise just before Christ returns. Many futurist interpreters identify the restrainer as the Holy Spirit working through the church."
+],
+[
+"Rome and its emperors",
+"Paul's readers would think of figures like Caligula, who demanded worship. Early writers such as Tertullian understood the restrainer as the Roman state, which held back chaos."
+],
+[
+"A recurring pattern",
+"The \"man of lawlessness\" stands for a pattern of anti-God power appearing throughout history. The Reformers identified it with the papacy of their day, a view the original Westminster Confession stated but many churches have since dropped."
+]
+],
+"agree": "The day of the Lord had not yet come. Evil is real but restrained by God, and Christ will destroy it \"by the breath of His mouth\" (2:8). Believers are not to be shaken but to stand firm (2:15).",
+"sources": [
+"Tertullian, Apology 32",
+"Westminster Confession of Faith 25.6 (1646 text)",
+"Easton's Bible Dictionary, \"Man of sin\"; \"Antichrist\"",
+"Josephus, Antiquities 18.8.2"
+]
+}
+}
+}

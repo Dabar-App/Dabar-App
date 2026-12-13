@@ -130,6 +130,7 @@ label.f{display:block;font-weight:600;font-size:14px;margin:14px 0 6px;color:var
 .skel{border-radius:14px;background:linear-gradient(90deg,var(--sage),color-mix(in srgb,var(--sage) 40%,var(--paper)),var(--sage));background-size:200% 100%;animation:sh 1.2s infinite linear}
 @keyframes sh{to{background-position:-200% 0}}
 .chx-list{list-style:none;margin:0;padding:0;display:grid;gap:10px}.chx-p{background:var(--card,#fff);border:1px solid var(--line,#e4e2da);border-radius:14px;padding:12px 14px}.chx-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 8px}.chx-v{font-size:12px;font-weight:700;color:var(--forest,#2f4f3e);background:rgba(47,79,62,.08);border-radius:999px;padding:1px 8px}.chx-p p{margin:6px 0 6px;line-height:1.55}.chx-src{display:block;font-size:12px;color:var(--muted,#7a7a72);font-style:italic}.chx-deb{font-size:11px;font-weight:700;color:#8a5a12;background:#fbecd2;border-radius:999px;padding:1px 8px}.chx-hard{margin:16px 0 0;border:1.5px solid #e6c98f;background:#fffaf0;border-radius:16px;padding:12px 14px}.chx-hard summary{cursor:pointer;list-style:none;display:grid;gap:2px}.chx-hard summary::-webkit-details-marker{display:none}.chx-hl{font-size:11px;letter-spacing:.06em;text-transform:uppercase;font-weight:700;color:#8a5a12}.chx-hard h4{margin:14px 0 6px;font-size:15px}.chx-hard p{line-height:1.6;margin:0}.chx-sc{list-style:none;margin:0;padding:0;display:grid;gap:8px}.chx-sc li{display:grid;gap:3px}.chx-sc li span{font-size:13px;color:var(--muted,#6a6a62)}.chx-views{margin:0;padding-left:20px;display:grid;gap:8px}.chx-views li span{display:block;font-size:14px;line-height:1.55}.chx-hard .note{margin:12px 0 8px}
+.chlink{background:none;border:0;padding:6px 4px;font:inherit;font-size:15px;color:var(--forest,#2f4f3e);text-decoration:underline;text-underline-offset:3px;cursor:pointer;display:inline-flex;align-items:center;gap:4px}.chlink svg{width:16px;height:16px}
 </style>
 </head>
 <body>
@@ -1196,7 +1197,7 @@ function vBook(){
   <div class="row" style="gap:8px;margin-bottom:12px"><button class="pill line" data-act="mode" data-m="books" style="cursor:pointer;min-height:32px;border-style:solid">${ic('left')} All books</button><span class="pill">${esc(sec[0])} · Book ${b+1} of 66</span></div>
   <h1 style="font-size:clamp(46px,7vw,74px)">${esc(BOOKNAMES[b])}</h1>
   <p class="serif" style="font-size:clamp(22px,2.8vw,28px);font-style:italic;color:var(--olive);margin:6px 0 16px;max-width:36ch">${esc(ctx[4])}</p>
-  <div class="row"><a class="btn" href="#bible" data-act="open-ch" data-b="${b}" data-c="${firstUnread(b)}">${ic('book')} ${readCount(b)?'Continue at chapter '+(firstUnread(b)+1):'Start reading'}</a><button class="btn ghost" data-act="ws-open-b" data-b="${b}">${ic('pen')} Study a chapter</button><span class="small muted">${readCount(b)?`${readCount(b)} of ${total} chapters read`:`${total} chapter${total>1?'s':''}`}</span></div>${readCount(b)?`<div class="prog-bar" style="width:min(260px,70%);margin-top:12px"><i style="width:${Math.round(readCount(b)/total*100)}%"></i></div>`:''}
+  <div class="row"><a class="btn" href="#bible" data-act="open-ch" data-b="${b}" data-c="${firstUnread(b)}">${ic('book')} ${readCount(b)?'Continue at chapter '+(firstUnread(b)+1):'Start reading'}</a><button class="btn ghost" data-act="ws-open-b" data-b="${b}">${ic('pen')} Study a chapter</button><button class="chlink" data-act="book-chs" data-b="${b}">${readCount(b)?`${readCount(b)} of ${total} chapters read`:`${total} chapter${total>1?'s':''}`} ${ic('right')}</button></div>${readCount(b)?`<div class="prog-bar" style="width:min(260px,70%);margin-top:12px"><i style="width:${Math.round(readCount(b)/total*100)}%"></i></div>`:''}
  </div></div>
  <div class="wrap">
   <div class="facts" style="margin-top:22px"><div class="fact"><span>Written by</span><b>${esc(ctx[0])}</b></div><div class="fact"><span>First readers</span><b>${esc(ctx[1])}</b></div><div class="fact"><span>When</span><b>${esc(ctx[2])}</b></div><div class="fact"><span>Kind of writing</span><b>${esc(g.n)}</b></div></div>
@@ -2571,7 +2572,7 @@ document.addEventListener('click',e=>{
  case 'ws-pick':wsPicker();break;
  case 'ws-sec':S.ws.v1=+d.a;S.ws.v2=+d.z;wsMark=null;save();render(true);break;
  case 'ws-pb':wsPicker(+d.b);break;
- case 'ws-ch':{const B=BIB[dk()],b=+d.b,c=+d.c;S.ws={b,c,v1:1,v2:B[b].c[c-1].length};wsStep='read';wsSec=0;wsSub='obs';wsMark=null;save();closeSheet();render(true);break}
+ case 'ws-ch':{const B=BIB[dk()],b=+d.b,c=+d.c;S.ws={b,c,v1:1,v2:B[b].c[c-1].length};wsStep='read';wsSec=0;wsSub='obs';wsMark=null;save();closeSheet();if(route()!=='workshop')location.hash='workshop';else render(true);break}
  case 'ws-save':{wsSync();save();const en=S.journal.find(x=>x.studyKey==='ws:'+wsKey()+':'+new Date().toDateString());if(en){toast('Your study of '+wsRef()+' is in your journal');setTimeout(()=>openEditor(en.id),250)}break}
  case 'ws-share':{const n=wsN(),txt=(n.qu||n.qa||n.big||'').trim();if(!txt){toast('Write an answer first');break}if(CL.on){if(!CL.user){openAuth('new');break}if(!CL.g){toast('Join a Discipleship / Small Group first');break}cloudPost(wsRef(),'Understand',txt).then(()=>{toast('Shared with '+S.user.group);burstFrom(e,t,'heart')}).catch(er=>toast(errMsg(er)));break}S.feed.unshift({id:uid(),by:'me',at:Date.now(),ref:wsRef(),q:'Understand',text:txt,enc:0,comments:[]});save();toast('Shared with '+S.user.group);burstFrom(e,t,'heart');break}
  case 'start-guide':startSheet();break;
@@ -2629,7 +2630,7 @@ document.addEventListener('click',e=>{
  case 'stab':stab=d.t;updUnit();break;
  case 'mode':location.hash=d.m;break;
  case 'study-here':{const b=S.pos.b,c=S.pos.c+1;if(b===19&&c===1){location.hash='study';break}if(!S.ws||S.ws.b!==b||S.ws.c!==c){S.ws={b,c};wsStep='read';wsSec=0;wsSub='obs'}location.hash='workshop';break}
- case 'open-ch':{if(!$('#sheetWrap').hidden)closeSheet();const v=+d.v||0;if(route()!=='bible'){S.pos.b=+d.b;S.pos.c=+d.c;sel=new Set();if(v)sel.add(v);save();pendingVerse=v}else{e.preventDefault();openCh(+d.b,+d.c,v)}break}
+ case 'open-ch':{if(!$('#sheetWrap').hidden)closeSheet();const v=+d.v||0;if(route()!=='bible'){S.pos.b=+d.b;S.pos.c=+d.c;sel=new Set();if(v)sel.add(v);save();pendingVerse=v;if(!(e.target.closest&&e.target.closest('a[href]')))location.hash='bible'}else{e.preventDefault();openCh(+d.b,+d.c,v)}break}
  case 'rv':{const n=+d.v;if(e.shiftKey&&selAnchor){const[a,z]=[Math.min(selAnchor,n),Math.max(selAnchor,n)];for(let i=a;i<=z;i++)sel.add(i)}else{sel.has(n)?sel.delete(n):sel.add(n);selAnchor=n}render(true);break}
  case 'sel-clear':sel=new Set();render(true);break;
  case 'sel-hl':{const vs=[...sel];sel.forEach(n=>{const k=refKey(S.pos.b,S.pos.c,n);if(d.c)S.hl[k]=d.c;else delete S.hl[k]});const was=sel.size;sel=new Set();save();render(true);if(d.c&&!vs.some(n=>(S.vn||{})[refKey(S.pos.b,S.pos.c,n)]))vnSheet(S.pos.b,S.pos.c,vs);else toast(d.c?(was>1?'Verses highlighted':'Verse highlighted'):'Highlight removed');break}
@@ -2652,6 +2653,7 @@ document.addEventListener('click',e=>{
  case 'chap':{const B=BIB[dk()];let b=S.pos.b,c=S.pos.c+(+d.d);if(c<0){b--;if(b<0)break;c=B[b].c.length-1}else if(c>=B[b].c.length){b++;if(b>=B.length)break;c=0}openCh(b,c,0);break}
  case 'picker':picker();break;
  case 'pick-b':picker(+d.b);break;
+ case 'book-chs':{const B=BIB[dk()],bi=+d.b;if(!B)break;sheet(B[bi].b+' · '+B[bi].c.length+' chapters',`<p class="small muted" style="margin:0 0 10px">Tap a chapter to read it. Chapters you've read are marked.</p><div class="cgrid">${B[bi].c.map((_,i)=>`<button data-act="open-ch" data-b="${bi}" data-c="${i}" class="${isRead(bi,i+1)?'done':''}" aria-label="Chapter ${i+1}">${i+1}</button>`).join('')}</div><button class="btn ghost sm" style="margin-top:14px" data-act="ws-pb" data-b="${bi}">${ic('pen')} Study a chapter instead</button>`);break}
  case 'bsearch':bSearchSheet();break;
  case 'bretry':render(true);break;
  case 'ref':showRef(d.r);break;
