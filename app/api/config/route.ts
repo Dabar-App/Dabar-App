@@ -16,5 +16,8 @@ export async function GET() {
   // EMAIL_CODE=1: the sign-in email shows a 6-digit code (needs the Supabase email template with {{ .Token }}).
   const accountRequired = process.env.ACCOUNT_REQUIRED === "1";
   const emailCode = process.env.EMAIL_CODE === "1";
-  return NextResponse.json({ accounts: true, url, anonKey, accountRequired, emailCode }, { headers: { "Cache-Control": "no-store" } });
+  // The VAPID public key lets the app subscribe to push notifications. It is public by design;
+  // the private key stays on the server.
+  const vapidPublicKey = process.env.VAPID_PUBLIC_KEY || "";
+  return NextResponse.json({ accounts: true, url, anonKey, accountRequired, emailCode, vapidPublicKey }, { headers: { "Cache-Control": "no-store" } });
 }

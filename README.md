@@ -109,3 +109,18 @@ In Supabase, go to **Authentication → URL Configuration**:
 - **Redirect URLs:** add `https://dabar-app-tawny.vercel.app/**` (the `/**` matters: sign-in links carry a short code after the address)
 
 On iPhone, the home-screen app and Safari keep separate storage, so a link opened in Safari can't sign in the app directly. Dabar handles this with a one-time handoff (`/api/handoff`, table `auth_handoff`): the app that asked for the link picks up the sign-in within a few seconds, even from another browser or device. Each handoff lasts 15 minutes and can be used once.
+
+## Updates: push notifications and emails
+
+Insights now has **Send an update** (notification, email, or both), plus where people are (country and city).
+
+One-time setup:
+1. Supabase → SQL Editor: run `supabase/updates.sql`.
+2. Push keys: on your computer run `npx web-push generate-vapid-keys`. In Vercel → Settings → Environment Variables add
+   `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` (secret) and `VAPID_SUBJECT` = `mailto:hello@dabarstudybible.com`.
+3. Email: Resend → API Keys → create a key with sending access. In Vercel add `RESEND_API_KEY` (secret) and
+   `EMAIL_FROM` = `Dabar Study Bible <hello@dabarstudybible.com>`.
+4. Redeploy. On iPhone, notifications only work from the Home Screen app (iOS 16.4 or later).
+
+Every update email has an unsubscribe link (`/api/unsubscribe`). People can also switch notifications and update
+emails on or off in Profile. Location is approximate (from Vercel), and the IP address is never stored.

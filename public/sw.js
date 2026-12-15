@@ -4,7 +4,7 @@
      app updates, served from the saved copy and refreshed in the background.
    - "Download for offline" (in Profile) fills the data cache ahead of time.
    - Never caches /api/ (accounts, insights) or other websites. */
-const VERSION = 'dabar-v15';
+const VERSION = 'dabar-v16';
 const DATA = 'dabar-data-v1';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/apple-touch-icon.png', './img/hero.jpg', './img/logo.webp', './vendor/supabase.js'];
 
@@ -46,4 +46,31 @@ self.addEventListener('fetch', (e) => {
       }))
     );
   }
+});
+
+// Push notifications: updates sent from Insights → Send an update.
+self.addEventListener('push', (e) => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch (_) { d = { body: e.data ? e.data.text() : '' }; }
+  const title = d.title || 'Dabar Study Bible';
+  e.waitUntil(self.registration.showNotification(title, {
+    body: d.body || '',
+    icon: './icons/icon-192.png',
+    badge: './icons/icon-192.png',
+    data: { url: d.url || '/' },
+    tag: 'dabar-update',
+    renotify: true
+  }));
+});
+
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  const target = new URL((e.notification.data && e.notification.data.url) || '/', self.location.origin);
+  if (target.origin !== self.location.origin) return;
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+    for (const c of list) {
+      if (new URL(c.url).origin === target.origin) { c.focus(); return c.navigate ? c.navigate(target.href).catch(() => null) : null; }
+    }
+    return self.clients.openWindow(target.href);
+  }));
 });

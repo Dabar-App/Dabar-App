@@ -57,7 +57,7 @@ export async function GET(req: Request) {
     const opensSince = async (since: number) => {
       const { data, error } = await db
         .from("app_opens")
-        .select("user_id,device,opened_at,mode")
+        .select("*")
         .gte("opened_at", iso(since))
         .order("opened_at", { ascending: true })
         .limit(50000);
@@ -112,9 +112,44 @@ export async function GET(req: Request) {
     if (e2) problems.push("profiles latest (" + (e2.code || "?") + ")");
 
     if (problems.length) console.error("admin/stats: some parts could not load:", problems.join(", "));
+    // Where people are: approximate country and city (from the internet connection, never the IP).
+    const places = await (async () => {
+      const { data, error } = await db.from("profiles").select("country,city").limit(50000);
+      if (error) {
+        problems.push(`profiles.country (${error.code || error.message || "missing?"})`);
+        return null;
+      }
+      const countries: Record<string, number> = {}, cities: Record<string, { country: string; n: number }> = {};
+      let unknown = 0;
+      for (const r of data || []) {
+        if (!r.country) { unknown++; continue; }
+        countries[r.country] = (countries[r.country] || 0) + 1;
+        if (r.city) {
+          const k = `${r.city}|${r.country}`;
+          cities[k] = cities[k] || { country: r.country, n: 0 };
+          cities[k].n++;
+        }
+      }
+      // Visitors in the last 30 days (with or without an account), one per person or device.
+      const seen = new Map<string, string>();
+      for (const o of opens30 as { user_id: string | null; device: string | null; country?: string | null }[]) {
+        if (o.country) seen.set(o.user_id || "d:" + (o.device || "?"), o.country);
+      }
+      const visitorCountries: Record<string, number> = {};
+      for (const c of seen.values()) visitorCountries[c] = (visitorCountries[c] || 0) + 1;
+      const top = (o: Record<string, number>) => Object.entries(o).sort((x, y) => y[1] - x[1]).slice(0, 15).map(([code, n]) => ({ code, n }));
+      return {
+        countries: top(countries),
+        cities: Object.entries(cities).sort((x, y) => y[1].n - x[1].n).slice(0, 15).map(([k, v]) => ({ city: k.split("|")[0], country: v.country, n: v.n })),
+        unknown,
+        visitorCountries: top(visitorCountries),
+      };
+    })();
+
     return NextResponse.json(
       {
         asOf: iso(now),
+        places,
         users: { total, new7, new30, active1, active7, active30 },
         groups: { total: groups, members, posts, prayers },
         visits,
