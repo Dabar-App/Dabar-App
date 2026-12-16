@@ -124,3 +124,9 @@ One-time setup:
 
 Every update email has an unsubscribe link (`/api/unsubscribe`). People can also switch notifications and update
 emails on or off in Profile. Location is approximate (from Vercel), and the IP address is never stored.
+
+## Community feed, likes, comments and group notifications
+1. In Supabase, open SQL Editor, paste `supabase/community.sql`, and Run (safe to run more than once).
+2. Push notifications use the same VAPID keys as update notifications (VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT in Vercel).
+3. When someone posts, `/api/group/notify` tells the other members of that group. When someone comments, it tells the post's author.
+   Notifications say only who shared and in which group, never what they wrote.

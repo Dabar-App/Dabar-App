@@ -106,3 +106,14 @@ create policy "comments: members add own" on public.post_comments for insert
   with check (user_id = auth.uid() and public.is_member(group_id) and public.post_in_group(post_id, group_id));
 drop policy if exists "comments: author deletes" on public.post_comments;
 create policy "comments: author deletes" on public.post_comments for delete using (user_id = auth.uid());
+
+-- ---------- Community: notifications when someone shares ----------
+-- profiles.group_notify: people can turn group notifications off (on by default).
+alter table public.profiles add column if not exists group_notify boolean not null default true;
+-- notify_log: makes sure each post or comment sends its notification only once.
+-- Only the server can use it (no policies = no access from the app).
+create table if not exists public.notify_log (
+  id uuid primary key,
+  created_at timestamptz not null default now()
+);
+alter table public.notify_log enable row level security;
